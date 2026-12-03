@@ -19,5 +19,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   }
 
   const chunk = await getSitemapChunk(Number(match[1]))
-  return chunk ? sitemapResponse(chunk) : sitemapUnavailable()
+  if (chunk.status === 'ok') return sitemapResponse(chunk.result)
+  if (chunk.status === 'not_found') return new Response('Not Found', { status: 404 })
+  return sitemapUnavailable()
 }

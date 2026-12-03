@@ -31,7 +31,7 @@ export function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    // Statik dosyalar ve Next dahili yollari disinda her istek.
-    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|avif|ico|css|js|map|woff|woff2|ttf)$).*)',
+    // Statik dosyalar, sitemap/robots/llms ve Next dahili yollari disinda her istek.
+    '/((?!_next/static|_next/image|favicon.ico|sitemap\\.xml|sitemap/|robots\\.txt|llms\\.txt|.*\\.(?:svg|png|jpg|jpeg|gif|webp|avif|ico|css|js|map|woff|woff2|ttf|xml|txt)$).*)',
   ],
 }

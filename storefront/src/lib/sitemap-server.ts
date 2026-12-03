@@ -57,6 +57,7 @@ async function fetchJson<T>(path: string): Promise<T | null> {
     const res = await fetch(`${API_URL}${path}`, {
       headers: PUBLISHABLE_KEY ? { 'x-publishable-api-key': PUBLISHABLE_KEY } : {},
       cache: 'no-store',
+      signal: AbortSignal.timeout(15000),
     })
     if (!res.ok) {
       console.warn(`[sitemap] backend ${res.status}: ${path}`)
@@ -186,7 +187,12 @@ export async function getSitemapIndex(): Promise<CachedBody | null> {
   })
 }
 
-export async function getSitemapChunk(id: number): Promise<CachedBody | null> {
+export type SitemapChunkResult =
+  | { status: 'ok'; result: CachedBody }
+  | { status: 'not_found' }
+  | { status: 'unavailable' }
+
+export async function getSitemapChunk(id: number): Promise<SitemapChunkResult> {
   // ---- Parca 0: statik + koleksiyon + blog ----
   if (id === 0) {
     const chunk = await cached('chunk:0', async () => {
@@ -206,30 +212,40 @@ export async function getSitemapChunk(id: number): Promise<CachedBody | null> {
     })
     // Backend gecici olarak ulasilamaz ve onbellek bos: statik sayfalar ve blog
     // yine de listelenir (backend bagimli degiller).
-    return chunk ?? { body: urlset([...staticEntries(), ...blogEntries()]), stale: false }
+    return { status: 'ok', result: chunk ?? { body: urlset([...staticEntries(), ...blogEntries()]), stale: false } }
   }
 
   // ---- Urun parcalari: id 1..N ----
   const offset = (id - 1) * PRODUCT_CHUNK_SIZE
-  return cached(`chunk:${id}`, async () => {
-    const data = await fetchJson<{ products: { handle: string; updated_at?: string }[] }>(
-      `/store/seo/sitemap-products?offset=${offset}&limit=${PRODUCT_CHUNK_SIZE}`
-    )
-    // Indeks parca sayisini katalog boyutundan turettigi icin dolu parca beklenir;
-    // bos sonuc backend hatasi sayilir (503) yoksa bos urlset yayina giderdi.
-    if (!data || data.products.length === 0) return null
+  const hit = cache.get(`chunk:${id}`)
+  if (hit && hit.expiresAt > Date.now()) {
+    return { status: 'ok', result: { body: hit.body, stale: false } }
+  }
 
-    return urlset(
-      data.products
-        .filter((product) => product.handle)
-        .map((product) => ({
-          path: `/products/${product.handle}`,
-          lastModified: product.updated_at,
-          changeFrequency: 'daily' as const,
-          priority: 0.9,
-        }))
-    )
-  })
+  const data = await fetchJson<{ products: { handle: string; updated_at?: string }[]; total?: number }>(
+    `/store/seo/sitemap-products?offset=${offset}&limit=${PRODUCT_CHUNK_SIZE}`
+  )
+  if (!data) {
+    return hit
+      ? { status: 'ok', result: { body: hit.body, stale: true } }
+      : { status: 'unavailable' }
+  }
+  if (data.products.length === 0) {
+    return { status: 'not_found' }
+  }
+
+  const body = urlset(
+    data.products
+      .filter((product) => product.handle)
+      .map((product) => ({
+        path: `/products/${product.handle}`,
+        lastModified: product.updated_at,
+        changeFrequency: 'daily' as const,
+        priority: 0.9,
+      }))
+  )
+  cache.set(`chunk:${id}`, { body, expiresAt: Date.now() + CACHE_TTL_MS })
+  return { status: 'ok', result: { body, stale: false } }
 }
 
 export function sitemapResponse(result: CachedBody): Response {
