@@ -324,7 +324,8 @@ export async function listKinguinProduct(
 
   const cover = kp.images?.cover
   const thumbnail = cover || PLACEHOLDER_IMG
-  const handle = `kinguin-${slugify(kp.name)}`
+  const baseSlug = slugify(kp.name)
+  const handle = baseSlug || `game-${slugify(String(kp.kinguin_id)) || kp.kinguin_id}`
   const platformCollectionId = kp.platform
     ? await getOrCreateCollectionId(productModule, kp.platform)
     : null
@@ -361,9 +362,18 @@ export async function listKinguinProduct(
         .listProducts({ id: productId }, { relations: ["categories"], take: 1 })
         .catch(() => [])
       const existingCatIds: string[] = (current?.[0]?.categories || []).map((c: any) => c.id)
+      const currentHandle: string | undefined = current?.[0]?.handle
+      let nextHandle: string | undefined
+      if (currentHandle?.startsWith("kinguin-") && handle !== currentHandle) {
+        const clash = await productModule.listProducts({ handle }).catch(() => [])
+        if (!clash?.length || clash[0].id === productId) {
+          nextHandle = handle
+        }
+      }
       await productModule.updateProducts(productId, {
         title: kp.name.substring(0, 255),
         description: cleanKinguinDescription(kp.description),
+        ...(nextHandle ? { handle: nextHandle } : {}),
         thumbnail,
         images: [{ url: thumbnail }],
         status: opts.publish === false ? "draft" : "published",

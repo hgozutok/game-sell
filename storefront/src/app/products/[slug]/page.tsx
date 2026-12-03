@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { notFound } from 'next/navigation'
+import { notFound, permanentRedirect } from 'next/navigation'
 import ProductDetailClient from './ProductDetail'
 
 const API_URL =
@@ -97,7 +97,11 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>
 }): Promise<Metadata> {
   const { slug } = await params
-  const product = await fetchProduct(slug)
+  let product = await fetchProduct(slug)
+  if (!product && slug.startsWith('kinguin-')) {
+    const stripped = slug.replace(/^kinguin-+/, '')
+    if (stripped) product = await fetchProduct(stripped)
+  }
 
   if (!product) {
     return {
@@ -152,6 +156,15 @@ export default async function ProductPage({
   const product = await fetchProduct(slug)
 
   if (!product) {
+    if (slug.startsWith('kinguin-')) {
+      const stripped = slug.replace(/^kinguin-+/, '')
+      if (stripped) {
+        const redirected = await fetchProduct(stripped)
+        if (redirected) {
+          permanentRedirect(`/products/${redirected.handle || redirected.id}`)
+        }
+      }
+    }
     notFound()
   }
 

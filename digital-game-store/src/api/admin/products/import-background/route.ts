@@ -343,12 +343,13 @@ async function runImportInBackground(
         }
 
         
-        // Generate unique handle with provider prefix
-        const providerPrefix = provider === 'kinguin' ? 'kinguin-' : 'cws-'
+        // Generate unique handle (without exposing internal provider name for Kinguin)
+        const providerPrefix = provider === 'kinguin' ? '' : 'cws-'
         const handle = (providerPrefix + productName.toLowerCase()
           .replace(/[^a-z0-9]+/g, '-')
           .replace(/^-|-$/g, ''))
           .substring(0, 100)
+          .replace(/-+$/g, '')
 
         // Thumbnail handling (provider-specific)
         const thumbnailUrl = provider === 'kinguin'

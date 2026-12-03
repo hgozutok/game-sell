@@ -193,12 +193,13 @@ export const POST = async (req: MedusaRequest, res: MedusaResponse) => {
           logger.warn(`⚠️ Currency conversion failed for ${productName}:`, conversionError.message)
         }
 
-        // Create product handle with provider prefix
-        const providerPrefix = provider === 'kinguin' ? 'kinguin-' : 'cws-'
+        // Create product handle (without exposing internal provider name for Kinguin)
+        const providerPrefix = provider === 'kinguin' ? '' : 'cws-'
         const handle = (providerPrefix + productName.toLowerCase()
           .replace(/[^a-z0-9]+/g, '-')
           .replace(/^-|-$/g, ''))
           .substring(0, 100) // Limit handle length
+          .replace(/-+$/g, '')
 
         // Thumbnail handling (provider-specific)
         const thumbnailUrl = provider === 'kinguin'
