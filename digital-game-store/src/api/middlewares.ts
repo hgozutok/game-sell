@@ -20,6 +20,7 @@ import {
   normalizeIp,
   recordSuspiciousHit,
 } from "../utils/ip-blocklist"
+import { clearApiResponseCache } from "../utils/api-response-cache"
 
 // DIKKAT: defineMiddlewares'in `matcher` alaninda RegExp KULLANILMAZ.
 // MiddlewareFileLoader matcher'i String()'e cevirir ve Express'e literal path
@@ -138,6 +139,22 @@ async function ipGuard(req: MedusaRequest, res: MedusaResponse, next: any) {
     /* guvenlik kapisi hata verirse istegi engelleme */
   }
 
+  return next()
+}
+
+/**
+ * Admin panelinden basariyla tamamlanan her yazma isteginden sonra herkese acik
+ * ayar yanitlarinin onbellegini bosaltilir (/store/settings,
+ * /store/settings/currency_rates, /store/payment-methods — bkz.
+ * utils/api-response-cache.ts): yonetici degisikligi ttl beklemeden yansir.
+ * Ilgisiz admin yazmalari da bosaltilir; onbellek bir sonraki istekte dolar.
+ */
+function adminWriteBustsApiCache(req: MedusaRequest, res: MedusaResponse, next: any) {
+  if (req.method !== "GET" && req.method !== "HEAD" && req.method !== "OPTIONS") {
+    res.on("finish", () => {
+      if (res.statusCode >= 200 && res.statusCode < 300) clearApiResponseCache()
+    })
+  }
   return next()
 }
 
@@ -444,7 +461,7 @@ export default defineMiddlewares({
   routes: [
     {
       matcher: "/admin",
-      middlewares: [adminCorsMiddleware, ipGuard],
+      middlewares: [adminCorsMiddleware, ipGuard, adminWriteBustsApiCache],
     },
     {
       matcher: "/auth",
