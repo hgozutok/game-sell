@@ -1,7 +1,7 @@
 import { BLOG_POSTS } from '@/lib/blog-posts'
 
 /**
- * Sitemap uretimi (sunucu tarafi) — /sitemap.xml (indeks) ve /sitemap/{id}.xml
+ * Sitemap uretimi (sunucu tarafi) — /sitemap.xml (indeks) ve /sitemap-{id}.xml
  * (parcalar) route handler'larinin ortak kodu.
  *
  *   id 0     -> statik sayfalar + koleksiyonlar + blog
@@ -15,7 +15,18 @@ const API_URL =
   process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL ||
   'http://localhost:9000'
 const PUBLISHABLE_KEY = process.env.NEXT_PUBLIC_PUBLISHABLE_KEY || ''
-const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000').replace(/\/+$/, '')
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000').replace(/\/+$/, '')
+
+/**
+ * Alt sitemap parcalarinin adresi kok dizindedir (/sitemap-{id}.xml).
+ * sitemaps.org protokolune gore bir sitemap yalniz kendi klasoru altindaki
+ * URL'leri listeleyebilir; /sitemap/{id}.xml altindaki parcalar kok dizindeki
+ * urun URL'lerini icerdigi icin Google bunlari "Couldn't fetch" ile reddediyor
+ * (indeks kok dizinde oldugu icin basarili sayiliyor).
+ */
+export function sitemapChildPath(id: number): string {
+  return `/sitemap-${id}.xml`
+}
 
 // Urun parca buyuklugu: 10000 (Google limiti 50k olsa da fetch suresi icin kucuk)
 const PRODUCT_CHUNK_SIZE = 10000
@@ -181,10 +192,29 @@ export async function getSitemapIndex(): Promise<CachedBody | null> {
     return (
       `<?xml version="1.0" encoding="UTF-8"?>\n` +
       `<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
-      ids.map((id) => `  <sitemap>\n    <loc>${SITE_URL}/sitemap/${id}.xml</loc>\n  </sitemap>\n`).join('') +
+      ids.map((id) => `  <sitemap>\n    <loc>${SITE_URL}${sitemapChildPath(id)}</loc>\n  </sitemap>\n`).join('') +
       `</sitemapindex>\n`
     )
   })
+}
+
+/**
+ * /sitemap-{id}.xml route handler'inin govdesi; idRaw dinamik segmentin degeri
+ * (/sitemap-3.xml -> rewrite -> /sitemap-xml/3 -> "3"). Gecersiz id 404;
+ * backend'e ulasilamiyorsa ve onbellekte kopya yoksa 503 (arama motoru bos
+ * urlset gormez).
+ */
+export async function sitemapChunkResponse(idRaw: string): Promise<Response> {
+  if (!/^\d{1,6}$/.test(idRaw)) {
+    return new Response('Not Found', { status: 404 })
+  }
+
+  const chunk = await getSitemapChunk(Number(idRaw))
+  if (chunk.status === 'ok') return sitemapResponse(chunk.result)
+  if (chunk.status === 'not_found') {
+    return new Response('Not Found', { status: 404 })
+  }
+  return sitemapUnavailable()
 }
 
 export type SitemapChunkResult =

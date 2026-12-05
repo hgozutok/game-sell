@@ -1,12 +1,9 @@
-import { getSitemapChunk, sitemapResponse, sitemapUnavailable } from '@/lib/sitemap-server'
+import { SITE_URL, sitemapChildPath } from '@/lib/sitemap-server'
 
 /**
- * GET /sitemap/{id}.xml — id 0: statik sayfalar, koleksiyonlar ve blog;
- * id >= 1: urunler (her parca PRODUCT_CHUNK_SIZE urun, bkz. sitemap-server.ts).
- *
- * Gecersiz id 404; backend'e ulasilamiyorsa ve onbellekte kopya yoksa 503
- * (arama motoru bos urlset gormez). robots.txt ve /sitemap.xml indeksi bu
- * adresleri listeler.
+ * Eski adres /sitemap/{id}.xml — parcalar kok dizine tasindi
+ * (/sitemap-{id}.xml, bkz. sitemap-server.ts); kalici yonlendirme.
+ * Gecersiz id 404 kalir.
  */
 export const dynamic = 'force-dynamic'
 
@@ -18,8 +15,5 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     return new Response('Not Found', { status: 404 })
   }
 
-  const chunk = await getSitemapChunk(Number(match[1]))
-  if (chunk.status === 'ok') return sitemapResponse(chunk.result)
-  if (chunk.status === 'not_found') return new Response('Not Found', { status: 404 })
-  return sitemapUnavailable()
+  return Response.redirect(`${SITE_URL}${sitemapChildPath(Number(match[1]))}`, 301)
 }
