@@ -25,6 +25,16 @@ const nextConfig = {
     NEXT_PUBLIC_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_PUBLISHABLE_KEY,
   },
 
+  // Kok dizindeki sitemap parcalari: /sitemap-N.xml adresi /sitemap-xml/[id]
+  // rotasina baglanir. Dinamik segment onek/ek tasiyamadigi icin (uretim
+  // derlemesinde rota manifestine dinamik rota olarak girmez, istekler 404
+  // doner) cevirim burada yapilir; bkz. src/app/sitemap-xml/[id]/route.ts.
+  async rewrites() {
+    return {
+      beforeFiles: [{ source: '/sitemap-:id(\\d+)\\.xml', destination: '/sitemap-xml/:id' }],
+    }
+  },
+
   // WordPress / WooCommerce gecisi 301 kalici yonlendirme haritasi
   async redirects() {
     return [
