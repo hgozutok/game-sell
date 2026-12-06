@@ -1,6 +1,10 @@
 import type { MedusaRequest, MedusaResponse } from '@medusajs/framework/http'
 import { ContainerRegistrationKeys, Modules } from '@medusajs/framework/utils'
 import { clientIp, rateLimit } from '../../../../utils/bot-protection'
+import {
+  findEmailPassIdentityByEmail,
+  findLinkedEmailPassIdentity,
+} from '../../../../utils/customer-identity'
 
 // POST /store/auth/reset-password — token ile yeni şifre belirleme
 export const POST = async (req: MedusaRequest, res: MedusaResponse) => {
@@ -59,36 +63,59 @@ export const POST = async (req: MedusaRequest, res: MedusaResponse) => {
       })
     }
 
-    const email = customer.email.toLowerCase()
+    const email = customer.email.trim().toLowerCase()
 
-    // 1) Medusa Auth emailpass provider şifresini güncelle
+    // 1) Şifre BU müşteriye bağlı emailpass kimliğinde güncellenir. Kimlik
+    //    e-postayla aranmaz: e-postası harf varyantı olan yinelenen bir hesapta
+    //    sıfırlama, küçük harfe çevrilince ana hesabın kimliğine takılıp onun
+    //    şifresini değiştirebiliyordu (2026-11-29).
     let updated = false
     try {
-      await authModule.updateProvider('emailpass', {
-        entity_id: email,
-        password,
-      })
-      updated = true
-    } catch {
-      // Identity yoksa veya updateProvider hata verdiyse register dene
-      try {
-        const reg = await authModule.register('emailpass', {
-          url: req.url,
-          headers: req.headers,
-          query: {},
-          body: { email, password },
-          protocol: req.protocol,
+      const linked = await findLinkedEmailPassIdentity(req.scope, customer.id)
+      if (linked) {
+        await authModule.updateProvider('emailpass', {
+          entity_id: linked.entityId,
+          password,
         })
-        if (reg?.success && reg.authIdentity) {
-          await authModule.updateAuthIdentities({
-            id: reg.authIdentity.id,
-            app_metadata: { customer_id: customer.id },
-          }).catch(() => null)
+        updated = true
+      } else {
+        // Bağlı kimlik yok (eski kayıt / sosyal giriş): e-postası birebir aynı ve
+        // başka müşteriye bağlı olmayan kimlik varsa o güncellenip bağlanır; yoksa
+        // yeni açılır. Başka müşteriye bağlı kimliğe asla yazılmaz.
+        const sameEmail = await findEmailPassIdentityByEmail(req.scope, email)
+        if (sameEmail?.linkedCustomerId && sameEmail.linkedCustomerId !== customer.id) {
+          updated = false
+        } else if (sameEmail) {
+          await authModule.updateProvider('emailpass', {
+            entity_id: sameEmail.entityId,
+            password,
+          })
+          await authModule
+            .updateAuthIdentities({
+              id: sameEmail.authIdentityId,
+              app_metadata: { customer_id: customer.id },
+            })
+            .catch(() => null)
           updated = true
+        } else {
+          const reg = await authModule.register('emailpass', {
+            url: req.url,
+            headers: req.headers,
+            query: {},
+            body: { email, password },
+            protocol: req.protocol,
+          })
+          if (reg?.success && reg.authIdentity) {
+            await authModule.updateAuthIdentities({
+              id: reg.authIdentity.id,
+              app_metadata: { customer_id: customer.id },
+            }).catch(() => null)
+            updated = true
+          }
         }
-      } catch {
-        updated = false
       }
+    } catch {
+      updated = false
     }
 
     if (!updated) {

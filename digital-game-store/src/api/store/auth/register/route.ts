@@ -9,6 +9,7 @@ import {
 } from '../../../../modules/email-template/locales'
 import { clientIp, rateLimit, verifyCaptcha } from '../../../../utils/bot-protection'
 import { checkEmailBlacklist } from '../../../../utils/email-blacklist'
+import { findAccountByEmailCaseInsensitive } from '../../../../utils/customer-identity'
 import { buildCustomerIpMetadata } from '../../../../utils/customer-status'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -111,6 +112,14 @@ export const POST = async (req: MedusaRequest, res: MedusaResponse) => {
     const customerModule = req.scope.resolve(Modules.CUSTOMER) as any
     const existing = await customerModule.listCustomers({ email: normalizedEmail })
     if ((existing || []).some((c: any) => c.has_account)) {
+      return res.status(409).json({ code: 'duplicate_error', message: 'Bu e-posta ile bir hesap zaten var' })
+    }
+
+    // Liste sorgusu harfe duyarlı: e-postası büyük/küçük harf varyantıyla
+    // açılmış yinelenen hesap (ör. Info@… ) burada yakalanır.
+    const variant = await findAccountByEmailCaseInsensitive(req.scope, normalizedEmail).catch(() => null)
+    if (variant) {
+      logger.warn(`[auth] harf varyanti yinelenen kayit reddedildi: ${normalizedEmail} (${variant.id})`)
       return res.status(409).json({ code: 'duplicate_error', message: 'Bu e-posta ile bir hesap zaten var' })
     }
 

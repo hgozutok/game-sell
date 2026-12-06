@@ -7,12 +7,32 @@
 //   auth.email_blacklist.domains -> alan adlari (mailinator.com — adresin
 //                                   @ sonrasi kismi eslesir)
 // Kaynak: admin panelindeki Kullanicilar sayfasi (/admin/email-blacklist).
-// Uygulama noktalari: /store/auth/register, /store/auth/login,
-// /store/orders/create ve order-guard (sepet tamamlama).
+// Uygulama noktalari: /store/auth/register ve sosyal kayıt (kayit — muafiyet
+// yok), /store/auth/login ve oturumlu /store/orders/create (giris/siparis —
+// mağazanın kendi destek adresi muaf), order-guard (sepet tamamlama).
 import type { GuardResult } from "./order-guard"
 
 const EMAILS_KEY = "auth.email_blacklist.emails"
 const DOMAINS_KEY = "auth.email_blacklist.domains"
+const SUPPORT_EMAIL_KEY = "store.support_email"
+
+export interface BlacklistCheckOptions {
+  /**
+   * Mağazanın kendi destek adresi (store.support_email), alan adı kara
+   * listesine alınmış olsa da geçer — yalnız giriş ve oturumlu sipariş
+   * akışlarında kullanılır. Kayıt akışları geçirmemeli: böylece mağazanın
+   * kendi alan adı (ör. hupiplay.uk) herkese kayda kapatılabilirken sahibin
+   * mevcut hesabı çalışmaya devam eder. Birebir adres kaydı yine engeller.
+   */
+  allowSupportAddress?: boolean
+}
+
+async function supportEmail(scope: any): Promise<string> {
+  const storeSettings = scope?.resolve?.("storeSettings") as any
+  if (typeof storeSettings?.getSettingValue !== "function") return ""
+  const value = await storeSettings.getSettingValue(SUPPORT_EMAIL_KEY, "").catch(() => "")
+  return normalizeEmail(value)
+}
 
 export interface EmailBlacklist {
   emails: string[]
@@ -64,7 +84,8 @@ export async function getEmailBlacklist(scope: any): Promise<EmailBlacklist> {
 /** E-postayi kara listeye gore kontrol eder (tam adres + alan adi). */
 export async function checkEmailBlacklist(
   scope: any,
-  email: unknown
+  email: unknown,
+  options: BlacklistCheckOptions = {}
 ): Promise<BlacklistCheckResult> {
   const normalized = normalizeEmail(email)
   if (!normalized || !normalized.includes("@")) {
@@ -79,6 +100,13 @@ export async function checkEmailBlacklist(
 
   const domain = normalized.split("@")[1] || ""
   if (domain && blacklist.domains.map(normalizeDomain).includes(domain)) {
+    if (
+      options.allowSupportAddress &&
+      normalized &&
+      normalized === (await supportEmail(scope))
+    ) {
+      return { blocked: false }
+    }
     return { blocked: true, kind: "domain", match: domain }
   }
 
@@ -88,9 +116,10 @@ export async function checkEmailBlacklist(
 /** order-guard uyumlu sarmalayici: engelliyse 403 GuardResult doner. */
 export async function verifyEmailNotBlacklisted(
   scope: any,
-  email: unknown
+  email: unknown,
+  options: BlacklistCheckOptions = {}
 ): Promise<GuardResult> {
-  const check = await checkEmailBlacklist(scope, email)
+  const check = await checkEmailBlacklist(scope, email, options)
   if (check.blocked) {
     return {
       ok: false,

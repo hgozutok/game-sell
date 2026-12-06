@@ -2,6 +2,7 @@ import type { MedusaRequest, MedusaResponse } from '@medusajs/framework/http'
 import { Modules } from '@medusajs/framework/utils'
 import { getAuthSettings, mintCustomerJwt } from '../../../../../utils/auth-session'
 import { getAdminEmail, sendTemplateEmail } from '../../../../../utils/email'
+import { checkEmailBlacklist } from '../../../../../utils/email-blacklist'
 
 const GOOGLE_TOKEN = 'https://oauth2.googleapis.com/token'
 const GOOGLE_USERINFO = 'https://openidconnect.googleapis.com/v1/userinfo'
@@ -113,6 +114,18 @@ export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
     const existing = await customerModule.listCustomers({ email: profileEmail })
     let customer = existing?.[0]
     if (!customer) {
+      // Yeni hesap açmadan önce kayıt kara listesi (adres + alan adı) uygulanır —
+      // sosyal giriş, form kaydındaki engeli atlamak için kullanılamaz.
+      const blacklist = await checkEmailBlacklist(req.scope, profileEmail).catch(
+        () => ({ blocked: false }) as Awaited<ReturnType<typeof checkEmailBlacklist>>
+      )
+      if (blacklist.blocked) {
+        logger.warn(
+          `[oauth] kara listeli sosyal kayit reddedildi: ${profileEmail} (${blacklist.kind}=${blacklist.match})`
+        )
+        return fail(settings.frontendUrl, "email_blocked")
+      }
+
       customer = await customerModule.createCustomers({
         email: profileEmail,
         first_name: profile.firstName.substring(0, 80),

@@ -13,7 +13,10 @@ import {
   guardCartForCompletion,
   releaseCompletionLock,
 } from "../utils/order-guard"
-import { checkEmailBlacklist } from "../utils/email-blacklist"
+import {
+  isCoreCustomerAuthPath,
+  isCoreCustomerCreateRequest,
+} from "../utils/auth-guards"
 import {
   evaluateAutoBlock,
   isIpBlocked,
@@ -31,7 +34,7 @@ import { clearApiResponseCache } from "../utils/api-response-cache"
 // DEPLOY DOGRULAMA ISARETI: sunucu logunda bu satiri gordugunuzde bu dosya
 // canlidir.  `docker compose logs backend | grep security-middleware-v4`
 console.log(
-  "[security-middleware-v4] yuklendi — case-insensitive storeGuard + XFF son-giris clientIp"
+  "[security-middleware-v5] yuklendi — case-insensitive storeGuard + XFF son-giris clientIp + cekirdek musteri auth/kayit uclari kapali"
 )
 
 async function adminCorsMiddleware(req: MedusaRequest, res: MedusaResponse, next: any) {
@@ -301,42 +304,30 @@ async function storeGuard(req: MedusaRequest, res: MedusaResponse, next: any) {
     return cartCompleteGuard(req, res, next)
   }
 
-  // 3) Çekirdek müşteri oluşturma (auth register sonrası profil açma) — kara liste.
-  //    Meşru akış /store/auth/register (kendi guard'ımız) üzerinden gider;
-  //    çekirdek /auth/customer/*/register kapalı olduğundan bu uç yalnızca
-  //    meşru kimlik doğrulamalı istemlerde çalışır — e-posta kara listedeyse
-  //    profil açılamaz.
-  if (req.method === "POST" && /^\/store\/customers\/?$/.test(url)) {
-    const email = String((req.body as any)?.email || "").trim().toLowerCase()
-    const bl = await checkEmailBlacklist((req as any).scope, email).catch(
-      () =>
-        ({
-          blocked: false,
-          kind: undefined,
-          match: undefined,
-        }) as Awaited<ReturnType<typeof checkEmailBlacklist>>
-    )
-    if (bl.blocked) {
-      const logger = (req as any).scope.resolve("logger") as any
-      logger?.warn?.(`[store-guard] kara listeli çekirdek müşteri oluşturma reddi: ${email}`)
-      return res.status(403).json({
-        code: "email_blocked",
-        message:
-          bl.kind === "domain"
-            ? `Bu e-posta sağlayıcısı (${bl.match}) mağazada engellenmiştir`
-            : "Bu e-posta adresi mağazada engellenmiştir",
-      })
-    }
+  // 3) Çekirdek müşteri oluşturma (POST /store/customers) — TAMAMEN kapalı.
+  //    Çekirdek /auth/:actor/:provider/register + bu uç, bizim kayıt rotasındaki
+  //    denetimleri (küçük harf, tekrar kontrolü, kara liste, IP izi) atlayıp
+  //    sahibin e-postasının harf varyantıyla hesap açtı (2026-11-29). Meşru
+  //    kayıt yalnız /store/auth/register üzerinden; /store/customers/me*
+  //    (profil, siparişler, anahtarlar) etkilenmez.
+  if (isCoreCustomerCreateRequest(req.method, rawUrl)) {
+    const logger = (req as any).scope?.resolve?.("logger") as any
+    logger?.warn?.(`[store-guard] çekirdek müşteri oluşturma reddedildi: ${fullUrl(req)}`)
+    return res.status(403).json({
+      code: "core_customer_create_disabled",
+      message: "Kayıt mağazanın kayıt formundan yapılır",
+    })
   }
 
   return next()
 }
 
 /**
- * Çekirdek auth uçlarının kapatılması — 2026-11-21 saldırı vektörü:
- *   /auth/user/emailpass/register     -> HERKES admin hesabı açabiliyordu!
- *   /auth/customer/emailpass/register -> custom register'daki kara liste/rate
- *     limit'i bypass ederek bot hesabı açılıyordu.
+ * Çekirdek auth uçlarının kapatılması:
+ *   /auth/user/.../register           -> HERKES admin hesabı açabiliyordu (2026-11-21)!
+ *   /auth/:actor/:provider/register   -> 2026-11-29'a dek yalnız hız sınırına
+ *     tabiydi; actor tipi doğrulanmadan çalıştığı için bizim kayıt
+ *     rotamızdaki kara liste/tekrar kontrolünü atlayıp bot hesabı açıyordu.
  * Bu uçlar hiçbir meşru akışta kullanılmıyor: admin tek hesap deploy.sh'te
  * `medusa user` CLI ile açılıyor; müşteri kaydı /store/auth/register'dan.
  */
@@ -421,37 +412,13 @@ async function authGuard(req: MedusaRequest, res: MedusaResponse, next: any) {
     return next()
   }
 
-  // 3) Müşteri kaydı (çekirdek route) — kara liste + hız sınırı.
-  //    Meşru kayıt akışı /store/auth/register'dan olduğu için burada Turnstile yok.
-  if (
-    req.method === "POST" &&
-    /^\/auth\/customer\/(emailpass\/)?register/.test(url)
-  ) {
-    const email = String((req.body as any)?.email || "").trim().toLowerCase()
-    const limited = rateLimit(`core-customer-register:${ip}`, 5, 15 * 60_000)
-    if (!limited.allowed) {
-      return res.status(429).json({
-        code: "rate_limited",
-        message: `Çok fazla deneme — ${limited.retryAfterSec} saniye sonra tekrar deneyin`,
-      })
-    }
-    const bl = await checkEmailBlacklist(scope, email).catch(
-      () =>
-        ({
-          blocked: false,
-          kind: undefined,
-          match: undefined,
-        }) as Awaited<ReturnType<typeof checkEmailBlacklist>>
-    )
-    if (bl.blocked) {
-      return deny(
-        "email_blocked",
-        bl.kind === "domain"
-          ? `Bu e-posta sağlayıcısı (${bl.match}) mağazada engellenmiştir`
-          : "Bu e-posta adresi mağazada engellenmiştir"
-      )
-    }
-    return next()
+  // 3) Müşteri için çekirdek auth uçları TAMAMEN kapalı (2026-11-29): kayıt
+  //    rotası /auth/:actor/:provider/register yalnız hız sınırına tabiydi ve
+  //    actor tipini doğrulamadan çalışıyordu. Müşteri kayıt/giriş yalnız
+  //    /store/auth/* ve /auth/oauth/* üzerinden yapılır; admin (/auth/user/*)
+  //    etkilenmez.
+  if (isCoreCustomerAuthPath(rawUrl)) {
+    return deny("core_customer_auth_disabled", "Kayıt ve giriş mağaza uçlarından yapılır")
   }
 
   return next()

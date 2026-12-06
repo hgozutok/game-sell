@@ -68,6 +68,57 @@ describe("checkEmailBlacklist", () => {
   })
 })
 
+describe("mağazanın kendi destek adresi (alan adı engelinden muaf)", () => {
+  const own = {
+    "auth.email_blacklist.domains": ["hupiplay.uk", "mailinator.com"],
+    "store.support_email": "Info@Hupiplay.uk",
+  }
+
+  it("kayit baglaminda (muafiyet istenmeden) destek adresi de engellenir", async () => {
+    const result = await checkEmailBlacklist(makeScope(own), "info@hupiplay.uk")
+    expect(result.blocked).toBe(true)
+    expect(result.kind).toBe("domain")
+    expect(result.match).toBe("hupiplay.uk")
+  })
+
+  it("giris/siparis baglaminda yalniz destek adresi gecer (harf duyarsiz)", async () => {
+    const scope = makeScope(own)
+    expect(
+      (await checkEmailBlacklist(scope, "INFO@HUPIPLAY.UK", { allowSupportAddress: true })).blocked
+    ).toBe(false)
+    expect(
+      (await verifyEmailNotBlacklisted(scope, " info@hupiplay.uk ", { allowSupportAddress: true })).ok
+    ).toBe(true)
+  })
+
+  it("ayni alan adindaki diger adresler muafiyetle de engellenir", async () => {
+    const scope = makeScope(own)
+    const result = await checkEmailBlacklist(scope, "support@hupiplay.uk", { allowSupportAddress: true })
+    expect(result.blocked).toBe(true)
+    expect(result.kind).toBe("domain")
+    expect(
+      (await checkEmailBlacklist(scope, "qa@mailinator.com", { allowSupportAddress: true })).blocked
+    ).toBe(true)
+  })
+
+  it("destek adresinin birebir kara listesi yine gecerli kalir", async () => {
+    const scope = makeScope({
+      ...own,
+      "auth.email_blacklist.emails": ["info@hupiplay.uk"],
+    })
+    const result = await checkEmailBlacklist(scope, "info@hupiplay.uk", { allowSupportAddress: true })
+    expect(result.blocked).toBe(true)
+    expect(result.kind).toBe("email")
+  })
+
+  it("destek adresi ayarlanmamissa muafiyet uygulanmaz", async () => {
+    const scope = makeScope({ "auth.email_blacklist.domains": ["hupiplay.uk"] })
+    expect(
+      (await checkEmailBlacklist(scope, "info@hupiplay.uk", { allowSupportAddress: true })).blocked
+    ).toBe(true)
+  })
+})
+
 describe("add/remove", () => {
   it("e-posta ekler, aynisini tekrar eklemek idempotent", async () => {
     const scope = makeScope()

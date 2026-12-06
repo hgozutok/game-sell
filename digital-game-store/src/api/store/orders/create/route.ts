@@ -106,7 +106,11 @@ export const POST = async (req: MedusaRequest, res: MedusaResponse) => {
     const orderEmail = String(customerGate.customer?.email || email || '').trim().toLowerCase()
 
     // E-posta kara listesi: tam adres veya alan adi engelliyse siparis reddedilir.
-    const blacklistCheck = await verifyEmailNotBlacklisted(req.scope, orderEmail)
+    // Mağazanın kendi destek adresi yalnız OTURUM AÇMIŞ hesap için muaftır —
+    // misafir formundan gelen e-postada muafiyet uygulanmaz.
+    const blacklistCheck = await verifyEmailNotBlacklisted(req.scope, orderEmail, {
+      allowSupportAddress: Boolean(customerGate.customer),
+    })
     if (!blacklistCheck.ok) {
       logger.warn(`🚫 Kara listeli e-posta siparis denemesi: ${orderEmail}`)
       return res.status(blacklistCheck.status || 403).json({

@@ -69,8 +69,12 @@ export const POST = async (req: MedusaRequest, res: MedusaResponse) => {
       return res.status(401).json({ code: 'invalid_credentials', message: 'Geçersiz e-posta veya şifre' })
     }
 
-    // Kara liste: engelli e-posta/alan adi ile giris engellenir
-    const blacklist = await checkEmailBlacklist(req.scope, normalizedEmail)
+    // Kara liste: engelli e-posta/alan adi ile giris engellenir. Mağazanın kendi
+    // destek adresi alan adı engelinden muaftır (kendi alan adı kayda kapatıldığında
+    // sahibin hesabı girmeye devam eder).
+    const blacklist = await checkEmailBlacklist(req.scope, normalizedEmail, {
+      allowSupportAddress: true,
+    })
     if (blacklist.blocked) {
       logger.warn(`[auth] kara listeli giris denemesi: ${normalizedEmail} (${blacklist.kind}=${blacklist.match})`)
       return res.status(403).json({
