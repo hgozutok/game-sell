@@ -108,7 +108,7 @@ export default function Header() {
       )}
       
       <nav className="container mx-auto px-4 py-4">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-3">
           {/* Logo */}
           <Link href="/" className="flex items-center gap-2 group">
             {storeInfo.logo_url && !logoError ? (
@@ -137,14 +137,14 @@ export default function Header() {
           </Link>
 
           {/* Desktop Navigation */}
-          <div className="hidden lg:flex items-center gap-6">
+          <div className="hidden lg:flex items-center gap-3 xl:gap-5 text-sm xl:text-base whitespace-nowrap">
             <Link href="/products" className="text-gray-300 hover:text-[#ff6b35] transition font-medium">
               {t('nav.allGames')}
             </Link>
             <Link href="/categories" className="text-gray-300 hover:text-[#ff6b35] transition font-medium">
               {t('nav.categories')}
             </Link>
-            <Link href="/deals" className="px-4 py-2 bg-[#ff6b35] text-white rounded font-bold hover:bg-[#ff7b45] transition">
+            <Link href="/deals" className="px-3 xl:px-4 py-2 bg-[#ff6b35] text-white rounded font-bold hover:bg-[#ff7b45] transition">
               {t('nav.deals')}
             </Link>
             <Link href="/new-releases" className="text-gray-300 hover:text-[#ff6b35] transition font-medium">
@@ -155,14 +155,14 @@ export default function Header() {
               target="_blank"
               rel="noopener noreferrer"
               title={t('nav.esimTitle')}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 text-emerald-400 font-bold hover:bg-emerald-500/20 hover:border-emerald-400 transition"
+              className="inline-flex items-center gap-1.5 px-2.5 xl:px-3 py-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 text-emerald-400 font-bold hover:bg-emerald-500/20 hover:border-emerald-400 transition"
             >
               {t('nav.esim')}
             </a>
           </div>
 
           {/* Right Side Actions */}
-          <div className="hidden md:flex items-center gap-4">
+          <div className="hidden md:flex items-center gap-2 xl:gap-3 flex-shrink-0">
             <form
               className="relative"
               onSubmit={(e) => {
@@ -183,7 +183,7 @@ export default function Header() {
                   setSearchQuery(e.target.value)
                 }}
                 aria-label={t('nav.searchPlaceholder')}
-                className="bg-[#1a1d24] border border-gray-700 text-white px-4 py-2 rounded-lg w-64 focus:border-[#ff6b35] focus:outline-none"
+                className="bg-[#1a1d24] border border-gray-700 text-white px-3 py-2 rounded-lg w-36 lg:w-44 xl:w-56 text-sm focus:border-[#ff6b35] focus:outline-none"
               />
               {searchQuery && (
                 <button

@@ -176,12 +176,13 @@ header.bg-\[\#15171c\] {
 }
 
 /* Acik (Light) tema okunabilirlik uyarlamalari */
-html[data-theme-mode='light'] .text-white:not(.btn-primary):not(.bg-\[\#ff6b35\]):not([class*='from-\[\#ff6b35\]']) {
+html[data-theme-mode='light'] .text-white:not(.btn-primary):not(.bg-\[\#ff6b35\]):not([class*='from-\[\#ff6b35\]']):not([class*='bg-black']) {
   color: var(--theme-text);
 }
 
-/* Koyu gorsel/renkli gradyan banner icindeki beyaz metinler acik temada da beyaz kalmali */
+/* Koyu gorsel/renkli gradyan banner ve koyu rozetler icindeki beyaz metinler acik temada da beyaz kalmali */
 html[data-theme-mode='light'] .swiper-slide .text-white,
+html[data-theme-mode='light'] [class*='bg-black'] .text-white,
 html[data-theme-mode='light'] [class*='from-red-900'] .text-white,
 html[data-theme-mode='light'] [class*='from-blue-900'] .text-white,
 html[data-theme-mode='light'] [class*='from-purple-900'] .text-white,

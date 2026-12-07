@@ -206,7 +206,7 @@ export default function ProductCard({ product }: ProductCardProps) {
           
           {/* Platform Badge */}
           {product.metadata?.platform && (
-            <div className="absolute top-3 end-3">
+            <div className="absolute bottom-3 start-3 z-10">
               <span className="inline-flex items-center px-3 py-1 rounded-md text-xs font-bold bg-black/80 backdrop-blur-sm text-white border border-white/20 shadow-lg">
                 {product.metadata.platform}
               </span>
