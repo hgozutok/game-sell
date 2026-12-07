@@ -8,13 +8,16 @@ import { LocaleProvider } from '@/i18n/LocaleProvider'
 import UrlParamsSync from '@/components/UrlParamsSync'
 import { loadCartLimit } from '@/lib/cart-limit'
 import type { Locale } from '@/i18n/config'
+import { applyThemeToDocument, DEFAULT_THEME, type ThemeSettings } from '@/lib/theme'
 
 export function Providers({
   children,
   initialLocale,
+  initialTheme = DEFAULT_THEME,
 }: {
   children: React.ReactNode
   initialLocale: Locale
+  initialTheme?: ThemeSettings
 }) {
   const [queryClient] = useState(
     () =>
@@ -33,6 +36,11 @@ export function Providers({
     void loadCartLimit()
   }, [])
 
+  // Sunucudan gelen tema degiskenlerini istemciye uygula
+  useEffect(() => {
+    applyThemeToDocument(initialTheme)
+  }, [initialTheme])
+
   return (
     <QueryClientProvider client={queryClient}>
       <LocaleProvider initialLocale={initialLocale}>
@@ -42,9 +50,9 @@ export function Providers({
           position="top-center"
           toastOptions={{
             style: {
-              background: '#15171c',
-              color: '#fff',
-              border: '1px solid #ff6b35',
+              background: 'var(--theme-surface)',
+              color: 'var(--theme-text)',
+              border: '1px solid var(--theme-primary)',
             },
           }}
         />

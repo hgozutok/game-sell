@@ -11,7 +11,7 @@ const ONE_YEAR_SECONDS = 60 * 60 * 24 * 365
  * tasir: root layout headers() ile yolu edinemedigi icin canonical ve og:url
  * bu basligi izler (bkz. app/layout.tsx).
  */
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   const requestHeaders = new Headers(request.headers)
   requestHeaders.set('x-pathname', request.nextUrl.pathname)
 

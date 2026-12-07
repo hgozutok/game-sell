@@ -5,6 +5,7 @@ import './globals.css'
 import { Providers } from './providers'
 import SiteChrome from '@/components/layout/SiteChrome'
 import GoogleAnalytics from '@/components/analytics/GoogleAnalytics'
+import { DEFAULT_THEME, normalizeTheme, themeToCssVars, type ThemeSettings } from '@/lib/theme'
 import {
   INTL_LOCALE,
   LOCALE_COOKIE,
@@ -24,8 +25,11 @@ const SERVER_API_URL =
   'http://localhost:9000'
 const PUBLISHABLE_KEY = process.env.NEXT_PUBLIC_PUBLISHABLE_KEY || ''
 
-/** Admin paneldeki analytics.google_measurement_id ayarini okur (60 sn cache). */
-async function getGaMeasurementId(): Promise<string> {
+/** Admin paneldeki analytics ve tema ayarlarini tek istekte okur (60 sn cache). */
+async function getPublicSiteConfig(): Promise<{
+  gaMeasurementId: string
+  theme: ThemeSettings
+}> {
   try {
     const res = await fetch(`${SERVER_API_URL}/store/settings`, {
       headers: PUBLISHABLE_KEY ? { 'x-publishable-api-key': PUBLISHABLE_KEY } : {},
@@ -33,11 +37,14 @@ async function getGaMeasurementId(): Promise<string> {
       // admin panel degisikligi ~1 dk icinde yayina girer.
       next: { revalidate: 60 },
     })
-    if (!res.ok) return ''
+    if (!res.ok) return { gaMeasurementId: '', theme: DEFAULT_THEME }
     const data = await res.json()
-    return String(data?.analytics?.google_measurement_id || '').trim()
+    return {
+      gaMeasurementId: String(data?.analytics?.google_measurement_id || '').trim(),
+      theme: normalizeTheme(data?.theme),
+    }
   } catch {
-    return ''
+    return { gaMeasurementId: '', theme: DEFAULT_THEME }
   }
 }
 
@@ -142,12 +149,13 @@ function SiteJsonLd() {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const locale = await resolveRequestLocale()
   const dir = localeDir(locale)
-  const gaMeasurementId = await getGaMeasurementId()
+  const { gaMeasurementId, theme } = await getPublicSiteConfig()
+  const themeStyle = themeToCssVars(theme) as React.CSSProperties
 
   return (
-    <html lang={locale} dir={dir} className="scroll-smooth">
-      <body className={`${inter.className} antialiased bg-[#0a0b0d]`}>
-        <Providers initialLocale={locale}>
+    <html lang={locale} dir={dir} data-theme-mode={theme.mode} style={themeStyle} className="scroll-smooth">
+      <body className={`${inter.className} antialiased`}>
+        <Providers initialLocale={locale} initialTheme={theme}>
           <SiteChrome>{children}</SiteChrome>
         </Providers>
         <SiteJsonLd />

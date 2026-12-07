@@ -20,9 +20,15 @@ export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
     // Return default settings if error
     res.json({
       theme: {
+        preset: 'gaming-dark',
+        mode: 'dark',
         headerBgColor: '#15171c',
         primaryColor: '#ff6b35',
         secondaryColor: '#f7931e',
+        bgColor: '#0a0b0d',
+        surfaceColor: '#15171c',
+        cardColor: '#1a1d24',
+        textColor: '#f3f4f6',
       },
       currencies: {
         enabled: ['USD'],

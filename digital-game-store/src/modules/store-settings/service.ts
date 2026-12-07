@@ -61,11 +61,17 @@ class StoreSettingsService extends MedusaService({
   // Convenience methods for common settings
   async getThemeSettings(): Promise<any> {
     return {
+      preset: await this.getSettingValue("theme.preset", "gaming-dark"),
+      mode: await this.getSettingValue("theme.mode", "dark"),
       headerLogo: await this.getSettingValue("theme.header.logo"),
       headerBgColor: await this.getSettingValue("theme.header.bgColor", "#15171c"),
       footerText: await this.getSettingValue("theme.footer.text"),
       primaryColor: await this.getSettingValue("theme.primaryColor", "#ff6b35"),
       secondaryColor: await this.getSettingValue("theme.secondaryColor", "#f7931e"),
+      bgColor: await this.getSettingValue("theme.bgColor", "#0a0b0d"),
+      surfaceColor: await this.getSettingValue("theme.surfaceColor", "#15171c"),
+      cardColor: await this.getSettingValue("theme.cardColor", "#1a1d24"),
+      textColor: await this.getSettingValue("theme.textColor", "#f3f4f6"),
     }
   }
 

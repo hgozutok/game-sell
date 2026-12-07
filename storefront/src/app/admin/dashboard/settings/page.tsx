@@ -8,6 +8,7 @@ import { translate } from '@/i18n'
 import SocialLoginCard from './SocialLoginCard'
 import BotProtectionCard from './BotProtectionCard'
 import AdminAccessCard from './AdminAccessCard'
+import ThemeSettingsCard from './ThemeSettingsCard'
 
 /** "facebook.com/x" gibi yazimlari https:// ile tamamlar. */
 function normalizeSocialUrl(value: string) {
@@ -818,6 +819,11 @@ export default function SettingsPage() {
             </Link>
           </div>
         </form>
+
+        {/* Tema ve renk ayarlari — bagimsiz kart */}
+        <div className="mt-6">
+          <ThemeSettingsCard />
+        </div>
 
         {/* Sosyal giris (Google/Facebook) ayarlari — bagimsiz kart */}
         <div className="mt-6">

@@ -1,4 +1,5 @@
 import type { MedusaRequest, MedusaResponse } from '@medusajs/framework/http'
+import { clearApiResponseCache } from '../../../utils/api-response-cache'
 
 
 export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
@@ -64,6 +65,8 @@ export const POST = async (req: MedusaRequest, res: MedusaResponse) => {
       category,
       description,
     })
+
+    clearApiResponseCache('store:settings')
 
     res.json({ setting })
   } catch (error: any) {

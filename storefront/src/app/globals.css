@@ -2,9 +2,23 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --theme-bg: #0a0b0d;
+  --theme-surface: #15171c;
+  --theme-card: #1a1d24;
+  --theme-header-bg: #15171c;
+  --theme-primary: #ff6b35;
+  --theme-secondary: #f7931e;
+  --theme-text: #f3f4f6;
+  --theme-muted: #9ca3af;
+  --theme-border: #1f2937;
+}
+
 @layer base {
   body {
-    @apply bg-[#0a0b0d] text-gray-100 antialiased;
+    background-color: var(--theme-bg);
+    color: var(--theme-text);
+    @apply antialiased;
   }
 
   /* Arapca icin Latin font yerine Arapca destekleyen sistem fontlari. */
@@ -26,19 +40,40 @@
 
 @layer components {
   .btn-primary {
-    @apply bg-gradient-to-r from-[#ff6b35] to-[#f7931e] text-white px-8 py-3 rounded-md font-bold hover:from-[#ff7b45] hover:to-[#ffa31e] transition-all duration-200 shadow-lg hover:shadow-xl uppercase text-sm tracking-wide;
+    background-image: linear-gradient(to right, var(--theme-primary), var(--theme-secondary));
+    @apply text-white px-8 py-3 rounded-md font-bold transition-all duration-200 shadow-lg hover:shadow-xl hover:brightness-110 uppercase text-sm tracking-wide;
   }
 
   .btn-secondary {
-    @apply bg-[#1a1d24] border-2 border-[#ff6b35] text-white px-8 py-3 rounded-md font-bold hover:bg-[#ff6b35] transition-all duration-200 uppercase text-sm tracking-wide;
+    background-color: var(--theme-card);
+    border: 2px solid var(--theme-primary);
+    color: var(--theme-text);
+    @apply px-8 py-3 rounded-md font-bold transition-all duration-200 uppercase text-sm tracking-wide;
+  }
+
+  .btn-secondary:hover {
+    background-color: var(--theme-primary);
+    color: #ffffff;
   }
 
   .card {
-    @apply bg-[#15171c] rounded-lg shadow-xl hover:shadow-2xl transition-all duration-300 overflow-hidden border border-gray-800 hover:border-[#ff6b35]/50;
+    background-color: var(--theme-surface);
+    border: 1px solid var(--theme-border);
+    @apply rounded-lg shadow-xl hover:shadow-2xl transition-all duration-300 overflow-hidden;
+  }
+
+  .card:hover {
+    border-color: var(--theme-primary);
   }
 
   .gaming-card {
-    @apply bg-gradient-to-br from-[#1a1d24] to-[#15171c] rounded-xl overflow-hidden border border-gray-800 hover:border-[#ff6b35] transition-all duration-300 transform hover:-translate-y-2 shadow-2xl;
+    background-image: linear-gradient(to bottom right, var(--theme-card), var(--theme-surface));
+    border: 1px solid var(--theme-border);
+    @apply rounded-xl overflow-hidden transition-all duration-300 transform hover:-translate-y-2 shadow-2xl;
+  }
+
+  .gaming-card:hover {
+    border-color: var(--theme-primary);
   }
 }
 
@@ -47,4 +82,71 @@
   [dir='rtl'] .rtl-flip {
     transform: scaleX(-1);
   }
+}
+
+/* Dinamik tema renkleri icin temel Tailwind sinif eslemeleri (@layer disinda,
+   boylece Tailwind pseudo-element varyantlari :not() ile cakismaz) */
+.bg-\[\#0a0b0d\] {
+  background-color: var(--theme-bg);
+}
+
+.bg-\[\#15171c\] {
+  background-color: var(--theme-surface);
+}
+
+.bg-\[\#1a1d24\] {
+  background-color: var(--theme-card);
+}
+
+header.bg-\[\#15171c\] {
+  background-color: var(--theme-header-bg);
+}
+
+.bg-\[\#ff6b35\] {
+  background-color: var(--theme-primary);
+}
+
+.text-\[\#ff6b35\] {
+  color: var(--theme-primary);
+}
+
+.border-\[\#ff6b35\] {
+  border-color: var(--theme-primary);
+}
+
+.hover\:text-\[\#ff6b35\]:hover {
+  color: var(--theme-primary);
+}
+
+.hover\:border-\[\#ff6b35\]:hover {
+  border-color: var(--theme-primary);
+}
+
+.focus\:border-\[\#ff6b35\]:focus {
+  border-color: var(--theme-primary);
+}
+
+.from-\[\#ff6b35\] {
+  --tw-gradient-from: var(--theme-primary) var(--tw-gradient-from-position);
+  --tw-gradient-to: transparent var(--tw-gradient-to-position);
+  --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
+}
+
+.to-\[\#f7931e\] {
+  --tw-gradient-to: var(--theme-secondary) var(--tw-gradient-to-position);
+}
+
+/* Acik (Light) tema okunabilirlik uyarlamalari */
+html[data-theme-mode='light'] .text-white:not(.btn-primary):not(.bg-\[\#ff6b35\]):not([class*='from-\[\#ff6b35\]']) {
+  color: var(--theme-text);
+}
+
+html[data-theme-mode='light'] .text-gray-300,
+html[data-theme-mode='light'] .text-gray-400 {
+  color: var(--theme-muted);
+}
+
+html[data-theme-mode='light'] .border-gray-800,
+html[data-theme-mode='light'] .border-gray-700 {
+  border-color: var(--theme-border);
 }
