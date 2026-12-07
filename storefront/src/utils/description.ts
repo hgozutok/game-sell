@@ -65,11 +65,35 @@ export function sanitizeDescriptionHtml(raw: string): string {
 }
 
 /**
- * Duz metin aciklamalari (paragraflar ve madde isaretleri) temiz HTML'e donusturur.
+ * Tek satirda yapisik kalmis duz metin aciklamalari (orn. "LAUNCH YOUR EMPIRELaunch...")
+ * baslik ve paragraf bloklarina ayirir.
+ */
+function splitFlattenedPlainText(text: string): string {
+  let out = text
+    // En az 2 kelimelik BUYUK HARF baslik + hemen ardindan gelen BaslikHarfi+kucukHarf (orn. "GRAND THEFT AUTO VWhen")
+    .replace(
+      /(^|[.!?:]\s+|\s)([A-Z][A-Z0-9'’&,\-:]{1,}(?:\s+[A-Z0-9][A-Z0-9'’&,\-:]*)+)([A-Z][a-z’']+)/g,
+      (_m, prefix: string, heading: string, nextWord: string) => {
+        const lead = prefix && !/^\s+$/.test(prefix) ? `${prefix.trimEnd()}\n\n` : '\n\n'
+        return `${lead}### ${heading.trim()}\n${nextWord}`
+      }
+    )
+    // Baslangictaki "Includes:" bolumunu ayir
+    .replace(/^Includes:\s*/i, '### Includes\n')
+
+  return out.trim()
+}
+
+/**
+ * Duz metin aciklamalari (paragraflar, basliklar ve madde isaretleri) temiz HTML'e donusturur.
  */
 function plainTextToHtml(text: string): string {
-  const normalized = text.replace(/\r\n/g, '\n').trim()
+  let normalized = text.replace(/\r\n/g, '\n').trim()
   if (!normalized) return ''
+
+  if (!normalized.includes('\n')) {
+    normalized = splitFlattenedPlainText(normalized)
+  }
 
   const blocks = normalized.split(/\n{2,}/)
   const out: string[] = []
@@ -80,6 +104,22 @@ function plainTextToHtml(text: string): string {
       .map((l) => l.trim())
       .filter(Boolean)
     if (!lines.length) continue
+
+    // Blok "### Baslik" ile basliyorsa baslik + kalan satirlari ayri render et
+    if (lines[0].startsWith('### ')) {
+      out.push(`<h3>${escapeHtml(lines[0].slice(4).trim())}</h3>`)
+      const rest = lines.slice(1)
+      if (rest.length) {
+        const isRestBullets = rest.every((l) => /^([-*•])\s+/.test(l))
+        if (isRestBullets) {
+          const items = rest.map((l) => `<li>${escapeHtml(l.replace(/^([-*•])\s+/, ''))}</li>`).join('')
+          out.push(`<ul>${items}</ul>`)
+        } else {
+          out.push(`<p>${rest.map((l) => escapeHtml(l)).join('<br />')}</p>`)
+        }
+      }
+      continue
+    }
 
     const isBulletBlock = lines.every((l) => /^([-*•])\s+/.test(l))
     if (isBulletBlock) {
