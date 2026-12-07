@@ -21,7 +21,7 @@ export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
     res.json({
       theme: {
         preset: 'gaming-dark',
-        mode: 'dark',
+        mode: 'auto',
         headerBgColor: '#15171c',
         primaryColor: '#ff6b35',
         secondaryColor: '#f7931e',

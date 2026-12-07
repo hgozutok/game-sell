@@ -1,4 +1,5 @@
-export type ThemeMode = 'dark' | 'light'
+export type ThemeMode = 'auto' | 'dark' | 'light'
+export type ResolvedThemeMode = 'dark' | 'light'
 
 export interface ThemeSettings {
   preset: string
@@ -12,6 +13,22 @@ export interface ThemeSettings {
   textColor: string
 }
 
+export const DARK_SURFACE_DEFAULTS = {
+  bgColor: '#0a0b0d',
+  surfaceColor: '#15171c',
+  cardColor: '#1a1d24',
+  headerBgColor: '#15171c',
+  textColor: '#f3f4f6',
+}
+
+export const LIGHT_SURFACE_DEFAULTS = {
+  bgColor: '#f8fafc',
+  surfaceColor: '#ffffff',
+  cardColor: '#f1f5f9',
+  headerBgColor: '#ffffff',
+  textColor: '#0f172a',
+}
+
 export interface ThemePreset {
   id: string
   name: string
@@ -21,14 +38,10 @@ export interface ThemePreset {
 
 export const DEFAULT_THEME: ThemeSettings = {
   preset: 'gaming-dark',
-  mode: 'dark',
+  mode: 'auto',
   primaryColor: '#ff6b35',
   secondaryColor: '#f7931e',
-  bgColor: '#0a0b0d',
-  surfaceColor: '#15171c',
-  cardColor: '#1a1d24',
-  headerBgColor: '#15171c',
-  textColor: '#f3f4f6',
+  ...DARK_SURFACE_DEFAULTS,
 }
 
 export const THEME_PRESETS: ThemePreset[] = [
@@ -160,7 +173,8 @@ export function normalizeHexColor(value: unknown, fallback: string): string {
 }
 
 export function normalizeTheme(raw: any): ThemeSettings {
-  const mode: ThemeMode = raw?.mode === 'light' ? 'light' : 'dark'
+  const mode: ThemeMode =
+    raw?.mode === 'light' ? 'light' : raw?.mode === 'dark' ? 'dark' : 'auto'
   return {
     preset: typeof raw?.preset === 'string' && raw.preset.trim() ? raw.preset.trim() : DEFAULT_THEME.preset,
     mode,
@@ -174,27 +188,95 @@ export function normalizeTheme(raw: any): ThemeSettings {
   }
 }
 
-export function themeToCssVars(theme: ThemeSettings): Record<string, string> {
-  const border = theme.mode === 'light' ? '#e2e8f0' : '#1f2937'
-  const muted = theme.mode === 'light' ? '#475569' : '#9ca3af'
+function isLightHex(hex: string): boolean {
+  const clean = hex.replace('#', '')
+  if (clean.length !== 6) return false
+  const r = parseInt(clean.slice(0, 2), 16)
+  const g = parseInt(clean.slice(2, 4), 16)
+  const b = parseInt(clean.slice(4, 6), 16)
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255
+  return luminance > 0.55
+}
+
+/**
+ * Admin panelden gelen renk duzenini (primary/secondary) koruyarak,
+ * kullanicinin sistem koyu/acik tercihine uygun efektif temayi cozer.
+ */
+export function resolveEffectiveTheme(
+  adminTheme: ThemeSettings,
+  systemPrefersLight: boolean
+): ThemeSettings & { resolvedMode: ResolvedThemeMode } {
+  const resolvedMode: ResolvedThemeMode =
+    adminTheme.mode === 'light'
+      ? 'light'
+      : adminTheme.mode === 'dark'
+        ? 'dark'
+        : systemPrefersLight
+          ? 'light'
+          : 'dark'
+
+  const bgIsLight = isLightHex(adminTheme.bgColor)
+
+  // Admin koyu zemin tanimladiysa ama kullanici acik moddaysa: adminin ana/ikincil renklerini koru, acik yuzeylere gec
+  if (resolvedMode === 'light' && !bgIsLight) {
+    return {
+      ...adminTheme,
+      ...LIGHT_SURFACE_DEFAULTS,
+      resolvedMode,
+    }
+  }
+
+  // Admin acik zemin tanimladiysa ama kullanici koyu moddaysa: adminin ana/ikincil renklerini koru, koyu yuzeylere gec
+  if (resolvedMode === 'dark' && bgIsLight) {
+    return {
+      ...adminTheme,
+      ...DARK_SURFACE_DEFAULTS,
+      resolvedMode,
+    }
+  }
+
   return {
-    '--theme-bg': theme.bgColor,
-    '--theme-surface': theme.surfaceColor,
-    '--theme-card': theme.cardColor,
-    '--theme-header-bg': theme.headerBgColor,
-    '--theme-primary': theme.primaryColor,
-    '--theme-secondary': theme.secondaryColor,
-    '--theme-text': theme.textColor,
+    ...adminTheme,
+    resolvedMode,
+  }
+}
+
+export function themeToCssVars(
+  theme: ThemeSettings,
+  systemPrefersLight = false
+): Record<string, string> {
+  const effective = resolveEffectiveTheme(theme, systemPrefersLight)
+  const border = effective.resolvedMode === 'light' ? '#e2e8f0' : '#1f2937'
+  const muted = effective.resolvedMode === 'light' ? '#475569' : '#9ca3af'
+  return {
+    '--theme-bg': effective.bgColor,
+    '--theme-surface': effective.surfaceColor,
+    '--theme-card': effective.cardColor,
+    '--theme-header-bg': effective.headerBgColor,
+    '--theme-primary': effective.primaryColor,
+    '--theme-secondary': effective.secondaryColor,
+    '--theme-text': effective.textColor,
     '--theme-muted': muted,
     '--theme-border': border,
   }
 }
 
-export function applyThemeToDocument(theme: ThemeSettings): void {
+export function applyThemeToDocument(
+  theme: ThemeSettings,
+  systemPrefersLight?: boolean
+): void {
   if (typeof document === 'undefined') return
+  const prefersLight =
+    typeof systemPrefersLight === 'boolean'
+      ? systemPrefersLight
+      : typeof window !== 'undefined' &&
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-color-scheme: light)').matches
+
+  const effective = resolveEffectiveTheme(theme, prefersLight)
   const root = document.documentElement
-  root.setAttribute('data-theme-mode', theme.mode)
-  const vars = themeToCssVars(theme)
+  root.setAttribute('data-theme-mode', effective.resolvedMode)
+  const vars = themeToCssVars(theme, prefersLight)
   for (const [key, value] of Object.entries(vars)) {
     root.style.setProperty(key, value)
   }

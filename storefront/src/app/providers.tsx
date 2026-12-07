@@ -36,9 +36,16 @@ export function Providers({
     void loadCartLimit()
   }, [])
 
-  // Sunucudan gelen tema degiskenlerini istemciye uygula
+  // Sunucudan gelen tema degiskenlerini istemciye uygula ve sistem koyu/acik degisimini dinle
   useEffect(() => {
     applyThemeToDocument(initialTheme)
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
+    const mq = window.matchMedia('(prefers-color-scheme: light)')
+    const onChange = (e: MediaQueryListEvent) => {
+      applyThemeToDocument(initialTheme, e.matches)
+    }
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
   }, [initialTheme])
 
   return (

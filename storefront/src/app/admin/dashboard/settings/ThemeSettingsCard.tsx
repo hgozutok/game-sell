@@ -76,7 +76,10 @@ export default function ThemeSettingsCard() {
   const selectPreset = (presetId: string) => {
     const found = THEME_PRESETS.find((p) => p.id === presetId)
     if (!found) return
-    setTheme({ ...found.theme })
+    setTheme((prev) => ({
+      ...found.theme,
+      mode: prev.mode === 'auto' ? 'auto' : found.theme.mode,
+    }))
   }
 
   const updateColor = (
@@ -192,28 +195,36 @@ export default function ThemeSettingsCard() {
             <label className="block text-sm font-medium text-gray-300 mb-2">
               Tema Modu
             </label>
-            <div className="inline-flex rounded-lg bg-[#1a1d24] border border-gray-700 p-1">
-              {(['dark', 'light'] as ThemeMode[]).map((mode) => (
+            <div className="inline-flex flex-wrap rounded-lg bg-[#1a1d24] border border-gray-700 p-1 gap-1">
+              {(
+                [
+                  { id: 'auto', label: '🔄 Otomatik (Kullanıcı Cihazına Göre)' },
+                  { id: 'dark', label: '🌙 Her Zaman Koyu' },
+                  { id: 'light', label: '☀️ Her Zaman Açık' },
+                ] as Array<{ id: ThemeMode; label: string }>
+              ).map(({ id, label }) => (
                 <button
-                  key={mode}
+                  key={id}
                   type="button"
                   onClick={() =>
                     setTheme((prev) => ({
                       ...prev,
-                      preset: 'custom',
-                      mode,
+                      mode: id,
                     }))
                   }
                   className={`px-4 py-2 rounded-md text-sm font-semibold transition ${
-                    theme.mode === mode
+                    theme.mode === id
                       ? 'bg-[#ff6b35] text-white'
                       : 'text-gray-400 hover:text-white'
                   }`}
                 >
-                  {mode === 'dark' ? '🌙 Koyu (Dark)' : '☀️ Açık (Light)'}
+                  {label}
                 </button>
               ))}
             </div>
+            <p className="text-xs text-gray-400 mt-2">
+              Otomatik modda ziyaretçinin tarayıcı/sistem koyu-açık teması algılanır; seçtiğiniz ana ve ikincil renk düzeni korunur.
+            </p>
           </div>
 
           {/* Özel Renk Seçiciler */}

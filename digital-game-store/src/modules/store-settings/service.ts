@@ -62,7 +62,7 @@ class StoreSettingsService extends MedusaService({
   async getThemeSettings(): Promise<any> {
     return {
       preset: await this.getSettingValue("theme.preset", "gaming-dark"),
-      mode: await this.getSettingValue("theme.mode", "dark"),
+      mode: await this.getSettingValue("theme.mode", "auto"),
       headerLogo: await this.getSettingValue("theme.header.logo"),
       headerBgColor: await this.getSettingValue("theme.header.bgColor", "#15171c"),
       footerText: await this.getSettingValue("theme.footer.text"),

@@ -5,7 +5,15 @@ import './globals.css'
 import { Providers } from './providers'
 import SiteChrome from '@/components/layout/SiteChrome'
 import GoogleAnalytics from '@/components/analytics/GoogleAnalytics'
-import { DEFAULT_THEME, normalizeTheme, themeToCssVars, type ThemeSettings } from '@/lib/theme'
+import {
+  DEFAULT_THEME,
+  DARK_SURFACE_DEFAULTS,
+  LIGHT_SURFACE_DEFAULTS,
+  normalizeTheme,
+  resolveEffectiveTheme,
+  themeToCssVars,
+  type ThemeSettings,
+} from '@/lib/theme'
 import {
   INTL_LOCALE,
   LOCALE_COOKIE,
@@ -150,10 +158,34 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const locale = await resolveRequestLocale()
   const dir = localeDir(locale)
   const { gaMeasurementId, theme } = await getPublicSiteConfig()
-  const themeStyle = themeToCssVars(theme) as React.CSSProperties
+  const effectiveInitial = resolveEffectiveTheme(theme, false)
+  const themeStyle = themeToCssVars(theme, false) as React.CSSProperties
+
+  // Otomatik modda ilk boyamadan once kullanicinin sistem temasini (koyu/acik) algila
+  // ve admin renk duzenini (--theme-primary / --theme-secondary) koruyarak uygula.
+  const autoThemeBootScript =
+    theme.mode === 'auto'
+      ? `(function(){try{var l=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches;var r=document.documentElement;var darkVars=${JSON.stringify(
+          themeToCssVars(theme, false)
+        )};var lightVars=${JSON.stringify(
+          themeToCssVars(theme, true)
+        )};var vars=l?lightVars:darkVars;r.setAttribute('data-theme-mode',l?'light':'dark');for(var k in vars){r.style.setProperty(k,vars[k]);}}catch(e){}})();`
+      : null
 
   return (
-    <html lang={locale} dir={dir} data-theme-mode={theme.mode} style={themeStyle} className="scroll-smooth">
+    <html
+      lang={locale}
+      dir={dir}
+      data-theme-mode={effectiveInitial.resolvedMode}
+      style={themeStyle}
+      className="scroll-smooth"
+      suppressHydrationWarning
+    >
+      {autoThemeBootScript ? (
+        <head>
+          <script dangerouslySetInnerHTML={{ __html: autoThemeBootScript }} />
+        </head>
+      ) : null}
       <body className={`${inter.className} antialiased`}>
         <Providers initialLocale={locale} initialTheme={theme}>
           <SiteChrome>{children}</SiteChrome>
