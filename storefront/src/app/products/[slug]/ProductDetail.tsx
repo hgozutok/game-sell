@@ -10,7 +10,13 @@ import { useCurrencyStore } from '@/store/currencyStore'
 import { convertAmount, getCurrencySymbol } from '@/utils/currency'
 import toast from 'react-hot-toast'
 import { useT } from '@/components/useT'
+import { useLocale } from '@/i18n/LocaleProvider'
 import { usePriceCap } from '@/hooks/usePriceCap'
+import {
+  formatProductDescriptionHtml,
+  resolveLocalizedDescription,
+  stripHtmlToText,
+} from '@/utils/description'
 
 interface Product {
   id: string
@@ -44,6 +50,7 @@ interface Product {
     provider?: string
     provider_image?: string
     provider_region_code?: string
+    translations?: Record<string, { description?: string }>
   }
   display_price?: {
     amount: number
@@ -63,6 +70,7 @@ export default function ProductDetailClient({
   initialProduct?: Product | null
 }) {
   const t = useT()
+  const locale = useLocale()
   const { isOverCap } = usePriceCap()
   const params = useParams()
   const slug = (params?.slug as string) || ''
@@ -135,17 +143,18 @@ export default function ProductDetailClient({
   useEffect(() => {
     if (!product) return
     const title = product.title || product.handle
+    const plainDesc = stripHtmlToText(resolveLocalizedDescription(product, locale))
     document.title = `${title} | GameStore`
     const metaDesc = document.querySelector('meta[name="description"]')
     if (metaDesc) {
-      metaDesc.setAttribute('content', (product.description || title).slice(0, 160))
+      metaDesc.setAttribute('content', (plainDesc || title).slice(0, 160))
     }
 
     const jsonLd = {
       '@context': 'https://schema.org',
       '@type': 'Product',
       name: title,
-      description: (product.description || '').slice(0, 5000) || undefined,
+      description: plainDesc.slice(0, 5000) || undefined,
       image: images.map((img) => img.url).filter(Boolean),
       sku: product.variants?.[0]?.id,
       brand: product.metadata?.publisher ? { '@type': 'Brand', name: product.metadata.publisher } : undefined,
@@ -173,7 +182,7 @@ export default function ProductDetailClient({
       document.getElementById(id)?.remove()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [product, amount, selectedCurrency.code])
+  }, [product, amount, selectedCurrency.code, locale])
 
   // Update price when currency or variant changes
   useEffect(() => {
@@ -601,14 +610,23 @@ export default function ProductDetailClient({
         </div>
 
         {/* Description */}
-        {product.description && (
-          <div className="mt-12">
-            <div className="gaming-card p-8">
-              <h2 className="text-3xl font-black text-white mb-6">{t('product.about')}</h2>
-              <div className="text-gray-300 leading-relaxed whitespace-pre-line">{product.description}</div>
+        {(() => {
+          const formattedHtml = formatProductDescriptionHtml(
+            resolveLocalizedDescription(product, locale)
+          )
+          if (!formattedHtml) return null
+          return (
+            <div className="mt-12">
+              <div className="gaming-card p-8">
+                <h2 className="text-3xl font-black text-white mb-6">{t('product.about')}</h2>
+                <div
+                  className="text-gray-300 leading-relaxed space-y-4 [&_p]:mb-4 [&_p:last-child]:mb-0 [&_h1]:text-2xl [&_h1]:font-bold [&_h1]:text-white [&_h1]:mt-6 [&_h1]:mb-3 [&_h2]:text-xl [&_h2]:font-bold [&_h2]:text-white [&_h2]:mt-6 [&_h2]:mb-3 [&_h3]:text-lg [&_h3]:font-bold [&_h3]:text-white [&_h3]:mt-5 [&_h3]:mb-2 [&_h4]:text-base [&_h4]:font-bold [&_h4]:text-white [&_h4]:mt-4 [&_h4]:mb-2 [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:space-y-1.5 [&_ul]:mb-4 [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:space-y-1.5 [&_ol]:mb-4 [&_li]:text-gray-300 [&_strong]:text-white [&_strong]:font-semibold [&_b]:text-white [&_b]:font-semibold [&_a]:text-[#ff6b35] [&_a]:underline hover:[&_a]:text-[#f7931e] [&_blockquote]:border-l-4 [&_blockquote]:border-[#ff6b35]/60 [&_blockquote]:pl-4 [&_blockquote]:italic [&_blockquote]:text-gray-400 [&_hr]:border-gray-800 [&_hr]:my-6"
+                  dangerouslySetInnerHTML={{ __html: formattedHtml }}
+                />
+              </div>
             </div>
-          </div>
-        )}
+          )
+        })()}
       </div>
     </div>
   )

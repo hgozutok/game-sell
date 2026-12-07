@@ -127,9 +127,9 @@ export default function HomeSlider() {
               {/* Content */}
               <div className="relative h-full container mx-auto px-4 flex items-center">
                 <div className="max-w-2xl" dir="auto">
-                  <h1 className="text-5xl md:text-7xl font-black text-white mb-4 leading-tight">
+                  <h2 className="text-5xl md:text-7xl font-black text-white mb-4 leading-tight">
                     {slide.title}
-                  </h1>
+                  </h2>
                   {slide.subtitle && (
                     <p className="text-xl md:text-2xl text-gray-200 mb-8">
                       {slide.subtitle}

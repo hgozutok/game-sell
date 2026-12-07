@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound, permanentRedirect } from 'next/navigation'
 import ProductDetailClient from './ProductDetail'
+import { stripHtmlToText } from '@/utils/description'
 
 const API_URL =
   process.env.MEDUSA_BACKEND_URL_SERVER || process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL || 'http://localhost:9000'
@@ -84,11 +85,7 @@ async function fetchProduct(slug: string): Promise<ProductMeta | null> {
 
 /** HTML aciklamasini temizleyip meta description'a uygun hale getirir. */
 function toDescription(text: string, max = 160): string {
-  const clean = String(text || '')
-    .replace(/<[^>]*>/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-  return clean.length > max ? `${clean.slice(0, max - 3)}...` : clean
+  return stripHtmlToText(text, max)
 }
 
 export async function generateMetadata({

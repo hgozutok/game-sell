@@ -8,6 +8,7 @@ import { useCartStore } from '@/store/cartStore'
 import { useWishlistStore } from '@/store/wishlistStore'
 import { getCurrencySymbol, convertAmount } from '@/utils/currency'
 import { useT } from '@/components/useT'
+import { stripHtmlToText } from '@/utils/description'
 
 interface ProductCardProps {
   product: {
@@ -221,7 +222,7 @@ export default function ProductCard({ product }: ProductCardProps) {
           </h3>
           
           <p className="text-sm text-gray-400 mb-4 line-clamp-2 min-h-[40px] leading-relaxed">
-            {product.description || t('productCard.defaultDescription')}
+            {stripHtmlToText(product.description) || t('productCard.defaultDescription')}
           </p>
 
           {/* Price and Action */}

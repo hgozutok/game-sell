@@ -103,23 +103,77 @@ export function slugify(s: string): string {
     .replace(/-+$/g, "")
 }
 
+const ALLOWED_DESCRIPTION_TAGS = new Set([
+  "p",
+  "br",
+  "ul",
+  "ol",
+  "li",
+  "strong",
+  "b",
+  "em",
+  "i",
+  "u",
+  "h1",
+  "h2",
+  "h3",
+  "h4",
+  "h5",
+  "h6",
+  "blockquote",
+  "hr",
+  "a",
+])
+
 /**
- * Kinguin aciklamasini Medusa product.description icin temizler: HTML
- * etiketlerini doker, beyaz alanlari sadelestirir, 4000 karakterde keser.
+ * Kinguin aciklamasini Medusa product.description icin temizler:
+ * Tehlikeli HTML etiketlerini/ozelliklerini (script, style, iframe, on*) cikarir,
+ * guvenli bicimlendirme etiketlerini (<p>, <ul>, <li>, <strong>, <br>, vb.) korur.
  */
 export function cleanKinguinDescription(raw: string | null | undefined): string | undefined {
   if (!raw) return undefined
-  const clean = String(raw)
-    .replace(/<[^>]*>/g, " ")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/\s+/g, " ")
+  let html = String(raw)
+    // Tehlikeli blok etiketleri icerigiyle birlikte kaldir
+    .replace(/<(script|style|iframe|object|embed|noscript|svg|form)\b[^>]*>[\s\S]*?<\/\1>/gi, "")
+    .replace(/<(script|style|iframe|object|embed|noscript|svg|form)\b[^>]*\/?>/gi, "")
+    // HTML yorumlarini kaldir
+    .replace(/<!--[\s\S]*?-->/g, "")
+
+  // Sadece izin verilen etiketleri koru; ozellikleri temizle (<a> icin sadece guvenli href)
+  html = html.replace(/<\/?([a-zA-Z0-9]+)(\s[^>]*)?\/?>/g, (match, tagName: string, attrs = "") => {
+    const rawTag = tagName.toLowerCase()
+    if (!ALLOWED_DESCRIPTION_TAGS.has(rawTag)) {
+      return ""
+    }
+    const tag = rawTag === "h1" ? "h2" : rawTag
+    const isClosing = match.startsWith("</")
+    if (isClosing) {
+      return `</${tag}>`
+    }
+    if (tag === "br" || tag === "hr") {
+      return `<${tag} />`
+    }
+    if (tag === "a") {
+      const hrefMatch = attrs.match(/href\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i)
+      const href = (hrefMatch?.[1] || hrefMatch?.[2] || hrefMatch?.[3] || "").trim()
+      if (/^https?:\/\//i.test(href)) {
+        const safeHref = href.replace(/"/g, "&quot;")
+        return `<a href="${safeHref}" target="_blank" rel="noopener noreferrer">`
+      }
+      return "<a>"
+    }
+    return `<${tag}>`
+  })
+
+  // Bosluklari sadece yatay olarak normalize et, satir sonlarini koru
+  const clean = html
+    .replace(/\r\n/g, "\n")
+    .replace(/[ \t]+/g, " ")
+    .replace(/\n{3,}/g, "\n\n")
     .trim()
+
   if (!clean) return undefined
-  return clean.length > 4000 ? `${clean.slice(0, 3997)}...` : clean
+  return clean.length > 16000 ? `${clean.slice(0, 15997)}...` : clean
 }
 
 async function getServices(container: any) {
