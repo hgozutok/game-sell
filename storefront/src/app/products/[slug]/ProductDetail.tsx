@@ -344,7 +344,7 @@ export default function ProductDetailClient({
       <div className="bg-[#15171c] border-b border-gray-800">
         <div className="container mx-auto px-4 py-6">
           <div className="flex flex-col gap-2">
-              <div className="flex items-center gap-2 text-sm text-gray-400">
+              <div className="flex flex-wrap items-center gap-2 text-sm text-gray-400">
               <Link href="/" className="hover:text-[#ff6b35] transition">
                 {t('common.home')}
               </Link>
@@ -376,7 +376,7 @@ export default function ProductDetailClient({
           {/* Image Gallery */}
           <div>
             <div className="gaming-card mb-4 overflow-hidden">
-              <div className="relative h-[500px] bg-gradient-to-br from-gray-800 to-gray-900">
+              <div className="relative h-[340px] sm:h-[500px] bg-[#1a1d24]">
                 {images[selectedImage]?.url ? (
                   <Image
                     src={images[selectedImage].url}
@@ -638,7 +638,7 @@ export default function ProductDetailClient({
                     : 'languages'
 
           const proseClasses =
-            'text-gray-300 leading-relaxed space-y-4 [&_p]:mb-4 [&_p:last-child]:mb-0 [&_h1]:text-2xl [&_h1]:font-bold [&_h1]:text-white [&_h1]:mt-6 [&_h1]:mb-3 [&_h2]:text-xl [&_h2]:font-bold [&_h2]:text-white [&_h2]:mt-6 [&_h2]:mb-3 [&_h3]:text-lg [&_h3]:font-bold [&_h3]:text-white [&_h3]:mt-5 [&_h3]:mb-2 [&_h4]:text-base [&_h4]:font-bold [&_h4]:text-white [&_h4]:mt-4 [&_h4]:mb-2 [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:space-y-1.5 [&_ul]:mb-4 [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:space-y-1.5 [&_ol]:mb-4 [&_li]:text-gray-300 [&_strong]:text-white [&_strong]:font-semibold [&_b]:text-white [&_b]:font-semibold [&_a]:text-[#ff6b35] [&_a]:underline hover:[&_a]:text-[#f7931e] [&_blockquote]:border-l-4 [&_blockquote]:border-[#ff6b35]/60 [&_blockquote]:pl-4 [&_blockquote]:italic [&_blockquote]:text-gray-400 [&_hr]:border-gray-800 [&_hr]:my-6 [&_img]:max-w-full [&_img]:h-auto [&_img]:rounded-xl [&_img]:my-4 [&_img]:border [&_img]:border-gray-800'
+            'text-[var(--theme-text)] leading-relaxed space-y-4 [&_p]:mb-4 [&_p:last-child]:mb-0 [&_h1]:text-2xl [&_h1]:font-bold [&_h1]:text-[var(--theme-text)] [&_h1]:mt-6 [&_h1]:mb-3 [&_h2]:text-xl [&_h2]:font-bold [&_h2]:text-[var(--theme-text)] [&_h2]:mt-6 [&_h2]:mb-3 [&_h3]:text-lg [&_h3]:font-bold [&_h3]:text-[var(--theme-text)] [&_h3]:mt-5 [&_h3]:mb-2 [&_h4]:text-base [&_h4]:font-bold [&_h4]:text-[var(--theme-text)] [&_h4]:mt-4 [&_h4]:mb-2 [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:space-y-1.5 [&_ul]:mb-4 [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:space-y-1.5 [&_ol]:mb-4 [&_li]:text-[var(--theme-text)] [&_strong]:text-[var(--theme-text)] [&_strong]:font-semibold [&_b]:text-[var(--theme-text)] [&_b]:font-semibold [&_a]:text-[var(--theme-primary)] [&_a]:underline hover:[&_a]:text-[var(--theme-secondary)] [&_blockquote]:border-l-4 [&_blockquote]:border-[var(--theme-primary)] [&_blockquote]:pl-4 [&_blockquote]:italic [&_blockquote]:text-[var(--theme-muted)] [&_hr]:border-[var(--theme-border)] [&_hr]:my-6 [&_img]:max-w-full [&_img]:h-auto [&_img]:rounded-xl [&_img]:my-4 [&_img]:border [&_img]:border-[var(--theme-border)]'
 
           return (
             <div className="mt-12">
