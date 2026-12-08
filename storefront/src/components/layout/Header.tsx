@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { useCartStore } from '@/store/cartStore'
 import { useCurrencyStore } from '@/store/currencyStore'
@@ -10,21 +10,21 @@ import { useThemeMode } from '@/contexts/ThemeContext'
 import { useT } from '@/components/useT'
 import { useLocale } from '@/i18n/LocaleProvider'
 import LanguageSwitcher from '@/components/LanguageSwitcher'
+import NavbarSearch from '@/components/layout/NavbarSearch'
 import { api } from '@/lib/api'
 
 export default function Header() {
   const router = useRouter()
   const [isMenuOpen, setIsMenuOpen] = useState(false)
+  const [isSearchOpen, setIsSearchOpen] = useState(false)
   const [isCurrencyOpen, setIsCurrencyOpen] = useState(false)
   const [cartItemCount, setCartItemCount] = useState(0)
-  const [searchQuery, setSearchQuery] = useState('')
   const [storeInfo, setStoreInfo] = useState<{
     name?: string
     logo_url?: string
     announcement?: { enabled?: boolean; texts?: Record<string, string> }
   }>({ name: 'HUPIPLAY' })
   const [logoError, setLogoError] = useState(false)
-  const [debouncedSearch, setDebouncedSearch] = useState('')
   const getTotalItems = useCartStore((state) => state.getTotalItems)
   const { customer, logout } = useAuth()
   const { resolvedMode, toggleMode } = useThemeMode()
@@ -64,32 +64,6 @@ export default function Header() {
     })
     return unsubscribe
   }, [])
-
-  // Debounce search query
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebouncedSearch(searchQuery)
-    }, 500) // 500ms debounce
-
-    return () => clearTimeout(timer)
-  }, [searchQuery])
-
-  // Navigate to search results when debounced query changes
-  // ÖNEMLI: kullanici bu oturumda arama yazmadiysa /search sayfasinda kalınmalı —
-  // aksi halde /search?q=... dogrudan acilinca (refresh/link) /products'a firlar.
-  const searchTouchedRef = useRef(false)
-
-  useEffect(() => {
-    if (debouncedSearch.length >= 2) {
-      router.push(`/search?q=${encodeURIComponent(debouncedSearch)}`)
-    } else if (
-      searchTouchedRef.current &&
-      debouncedSearch.length === 0 &&
-      window.location.pathname === '/search'
-    ) {
-      router.push('/products')
-    }
-  }, [debouncedSearch, router])
 
   const handleLogout = async () => {
     await logout()
@@ -165,51 +139,28 @@ export default function Header() {
 
           {/* Right Side Actions */}
           <div className="hidden md:flex items-center gap-2 xl:gap-3 flex-shrink-0">
-            {/* Tablet/kucuk ekranlarda arama ikonu */}
-            <Link
-              href="/search"
+            {/* Tablet/kucuk ekranlarda acilir arama butonu */}
+            <button
+              type="button"
+              onClick={() => {
+                setIsSearchOpen((prev) => !prev)
+                setIsMenuOpen(false)
+              }}
               aria-label={t('nav.searchPlaceholder')}
+              aria-expanded={isSearchOpen}
               title={t('nav.searchPlaceholder')}
-              className="xl:hidden p-2 bg-[#1a1d24] border border-gray-700 text-gray-300 hover:text-[#ff6b35] hover:border-[#ff6b35] rounded-lg transition"
+              className={`xl:hidden p-2 border rounded-lg transition ${
+                isSearchOpen
+                  ? 'bg-[#ff6b35] border-[#ff6b35] text-white'
+                  : 'bg-[#1a1d24] border-gray-700 text-gray-300 hover:text-[#ff6b35] hover:border-[#ff6b35]'
+              }`}
             >
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z" />
               </svg>
-            </Link>
+            </button>
 
-            <form
-              className="relative hidden xl:block"
-              onSubmit={(e) => {
-                e.preventDefault()
-                const q = searchQuery.trim()
-                if (q.length >= 2) {
-                  searchTouchedRef.current = true
-                  router.push(`/search?q=${encodeURIComponent(q)}`)
-                }
-              }}
-            >
-              <input 
-                type="search" 
-                placeholder={t('nav.searchPlaceholder')}
-                value={searchQuery}
-                onChange={(e) => {
-                  searchTouchedRef.current = true
-                  setSearchQuery(e.target.value)
-                }}
-                aria-label={t('nav.searchPlaceholder')}
-                className="bg-[#1a1d24] border border-gray-700 text-white px-3 py-2 rounded-lg w-44 2xl:w-60 text-sm focus:border-[#ff6b35] focus:outline-none"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery('')}
-                  aria-label={t('nav.clearSearch')}
-                  className="absolute end-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white"
-                >
-                  ✕
-                </button>
-              )}
-            </form>
+            <NavbarSearch className="hidden xl:block" inputClassName="w-48 2xl:w-64" />
 
             <LanguageSwitcher />
 
@@ -321,8 +272,25 @@ export default function Header() {
             </svg>
           </button>
 
-          {/* Mobile Right Actions: Cart, Login (compact icon), Hamburger Toggle */}
+          {/* Mobile Right Actions: Search, Cart, Login (compact icon), Hamburger Toggle */}
           <div className="flex md:hidden items-center gap-1">
+            <button
+              type="button"
+              onClick={() => {
+                setIsSearchOpen((prev) => !prev)
+                setIsMenuOpen(false)
+              }}
+              aria-label={t('nav.searchPlaceholder')}
+              aria-expanded={isSearchOpen}
+              className={`p-2 rounded-lg transition ${
+                isSearchOpen ? 'text-[#ff6b35]' : 'text-gray-300 hover:text-[#ff6b35]'
+              }`}
+            >
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z" />
+              </svg>
+            </button>
+
             <Link
               href="/cart"
               aria-label={t('nav.cart')}
@@ -368,6 +336,18 @@ export default function Header() {
           </div>
         </div>
 
+        {/* Tablet & Mobil Acilir Arama Cubugu (canli onerili) */}
+        {isSearchOpen && (
+          <div className="xl:hidden mt-3 pb-2 border-t border-gray-800 pt-3">
+            <NavbarSearch
+              autoFocus
+              className="w-full"
+              inputClassName="w-full py-2.5"
+              onNavigate={() => setIsSearchOpen(false)}
+            />
+          </div>
+        )}
+
         {/* Mobile Navigation Drawer */}
         {isMenuOpen && (
           <div className="xl:hidden mt-4 pb-4 border-t border-gray-800 pt-4 space-y-4">
@@ -380,17 +360,6 @@ export default function Header() {
                 <div>
                   <div className="text-[11px] text-gray-400 mb-1">{t('nav.language') || 'Dil'}</div>
                   <LanguageSwitcher />
-
-            {/* Dark / Light Tema Geçişi */}
-            <button
-              type="button"
-              onClick={toggleMode}
-              aria-label={resolvedMode === 'dark' ? 'Açık temaya geç' : 'Koyu temaya geç'}
-              title={resolvedMode === 'dark' ? 'Açık temaya geç' : 'Koyu temaya geç'}
-              className="p-2 bg-[#1a1d24] border border-gray-700 text-white rounded-lg hover:border-[#ff6b35] transition flex items-center justify-center"
-            >
-              {resolvedMode === 'dark' ? '☀️' : '🌙'}
-            </button>
                 </div>
                 <div>
                   <div className="text-[11px] text-gray-400 mb-1">{t('nav.currency') || 'Para Birimi'}</div>
@@ -423,39 +392,12 @@ export default function Header() {
               </button>
             </div>
 
-            {/* Arama Çubuğu (Mobilde hızlı arama) */}
-            <form
-              onSubmit={(e) => {
-                e.preventDefault()
-                const q = searchQuery.trim()
-                if (q.length >= 2) {
-                  searchTouchedRef.current = true
-                  setIsMenuOpen(false)
-                  router.push(`/search?q=${encodeURIComponent(q)}`)
-                }
-              }}
-              className="relative"
-            >
-              <input
-                type="search"
-                placeholder={t('nav.searchPlaceholder')}
-                value={searchQuery}
-                onChange={(e) => {
-                  searchTouchedRef.current = true
-                  setSearchQuery(e.target.value)
-                }}
-                className="w-full bg-[#1a1d24] border border-gray-700 text-white px-4 py-2.5 rounded-lg text-sm focus:border-[#ff6b35] focus:outline-none"
-              />
-              <button
-                type="submit"
-                aria-label="Search"
-                className="absolute end-2 top-1/2 -translate-y-1/2 p-1.5 text-gray-400 hover:text-white"
-              >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                </svg>
-              </button>
-            </form>
+            {/* Arama Çubuğu (Mobilde canlı önerili arama) */}
+            <NavbarSearch
+              className="w-full"
+              inputClassName="w-full py-2.5"
+              onNavigate={() => setIsMenuOpen(false)}
+            />
 
             {/* Navigasyon Linkleri */}
             <div className="space-y-1">
