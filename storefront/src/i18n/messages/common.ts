@@ -532,4 +532,32 @@ export const common: MessageTable = {
     fr: 'Écrire sur WhatsApp',
     ar: 'الدردشة على واتساب',
   },
+  'cookie.message': {
+    en: 'We use essential cookies to keep the store working and optional analytics cookies to improve your experience.',
+    tr: 'Mağazanın sorunsuz çalışması için zorunlu çerezleri, deneyiminizi iyileştirmek için ise isteğe bağlı analiz çerezlerini kullanıyoruz.',
+    de: 'Wir verwenden notwendige Cookies für den Betrieb des Shops und optionale Analyse-Cookies zur Verbesserung Ihres Erlebnisses.',
+    fr: 'Nous utilisons des cookies essentiels au fonctionnement de la boutique et des cookies d’analyse facultatifs pour améliorer votre expérience.',
+    ar: 'نستخدم ملفات تعريف الارتباط الأساسية لتشغيل المتجر وملفات تحليلية اختيارية لتحسين تجربتك.',
+  },
+  'cookie.policyLink': {
+    en: 'Cookie Policy',
+    tr: 'Çerez Politikası',
+    de: 'Cookie-Richtlinie',
+    fr: 'Politique de cookies',
+    ar: 'سياسة ملفات الارتباط',
+  },
+  'cookie.essentialOnly': {
+    en: 'Essential Only',
+    tr: 'Sadece Zorunlu',
+    de: 'Nur Notwendige',
+    fr: 'Essentiels uniquement',
+    ar: 'الأساسية فقط',
+  },
+  'cookie.acceptAll': {
+    en: 'Accept',
+    tr: 'Kabul Et',
+    de: 'Akzeptieren',
+    fr: 'Accepter',
+    ar: 'موافق',
+  },
 }

@@ -12,19 +12,24 @@ export default function GoogleAnalytics({ measurementId }: { measurementId: stri
   const [consentAllowed, setConsentAllowed] = useState(false)
 
   useEffect(() => {
-    // Cerez onayi: analytics kategorisine izin verilmisse yukle
-    try {
-      const raw = document.cookie.match(/(?:^|;\s*)cookie_consent=([^;]+)/)?.[1]
-      if (!raw) {
-        // Onay cerezi yoksa da yukle (onay istemi yok sayilir — mevcut davranis)
-        setConsentAllowed(true)
-        return
+    const checkConsent = () => {
+      try {
+        const raw = document.cookie.match(/(?:^|;\s*)cookie_consent=([^;]+)/)?.[1]
+        if (!raw) {
+          // Onay cerezi henuz verilmediyse kullanici secimini bekle
+          setConsentAllowed(false)
+          return
+        }
+        const consent = JSON.parse(decodeURIComponent(raw))
+        setConsentAllowed(consent?.analytics !== false)
+      } catch {
+        setConsentAllowed(false)
       }
-      const consent = JSON.parse(decodeURIComponent(raw))
-      setConsentAllowed(consent?.analytics !== false)
-    } catch {
-      setConsentAllowed(true)
     }
+
+    checkConsent()
+    window.addEventListener('cookie-consent-updated', checkConsent)
+    return () => window.removeEventListener('cookie-consent-updated', checkConsent)
   }, [])
 
   if (!measurementId || !consentAllowed) return null
