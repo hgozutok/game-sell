@@ -344,9 +344,9 @@ export default function ProductsClient({
             </div>
 
             {/* Kalıcı & Crawlable Sayfalama Barı */}
-            <div className="mt-10 flex flex-col md:flex-row items-center justify-between gap-4 bg-[#15171c] border border-gray-800 rounded-xl p-6">
+            <div className="mt-10 flex flex-col md:flex-row items-center justify-between gap-4 bg-[#15171c] border border-gray-800 rounded-xl p-4 sm:p-6">
               {/* Sayfa basina urun limiti */}
-              <div className="flex items-center gap-4">
+              <div className="flex items-center gap-3 sm:gap-4">
                 <label htmlFor="productsPerPage" className="text-gray-400 text-sm">
                   {t('catalog.perPage')}
                 </label>
@@ -370,28 +370,33 @@ export default function ProductsClient({
               {totalPages > 1 && (
                 <nav
                   aria-label="Ürün Sayfalaması"
-                  className="flex items-center gap-1 sm:gap-2 flex-wrap justify-center"
+                  className="w-full md:w-auto flex items-center gap-1.5 sm:gap-2 flex-wrap justify-center"
                 >
                   {/* Onceki Sayfa */}
                   {currentPage > 1 ? (
                     <Link
                       href={buildQueryUrl({ page: currentPage - 1 }, searchParams)}
                       rel="prev"
-                      className="px-3 sm:px-4 py-2 bg-[#1a1d24] border border-gray-700 text-white rounded-lg hover:border-[#ff6b35] hover:text-[#ff6b35] transition text-sm font-semibold"
+                      className="px-3 sm:px-4 py-2 bg-[#1a1d24] border border-gray-700 text-white rounded-lg hover:border-[#ff6b35] hover:text-[#ff6b35] transition text-xs sm:text-sm font-semibold whitespace-nowrap"
                     >
                       {t('catalog.previous')}
                     </Link>
                   ) : (
-                    <span className="px-3 sm:px-4 py-2 bg-[#1a1d24] border border-gray-800 text-gray-600 rounded-lg text-sm font-semibold cursor-not-allowed">
+                    <span className="px-3 sm:px-4 py-2 bg-[#1a1d24] border border-gray-800 text-gray-600 rounded-lg text-xs sm:text-sm font-semibold cursor-not-allowed whitespace-nowrap">
                       {t('catalog.previous')}
                     </span>
                   )}
 
-                  {/* Numarali Sayfa Dugmeleri */}
+                  {/* Mobilde kompakt sayfa gostergesi */}
+                  <span className="sm:hidden px-3 py-2 text-xs font-bold text-gray-300 whitespace-nowrap">
+                    {currentPage} / {totalPages}
+                  </span>
+
+                  {/* Numarali Sayfa Dugmeleri (sm ve uzeri) */}
                   {getPaginationPages().map((p, idx) => {
                     if (p === 'ellipsis') {
                       return (
-                        <span key={`ellipsis-${idx}`} className="px-2 py-2 text-gray-500 text-sm">
+                        <span key={`ellipsis-${idx}`} className="hidden sm:inline-flex px-2 py-2 text-gray-500 text-sm">
                           …
                         </span>
                       )
@@ -404,7 +409,7 @@ export default function ProductsClient({
                       <span
                         key={p}
                         aria-current="page"
-                        className="px-3 sm:px-4 py-2 bg-[#ff6b35] text-white rounded-lg text-sm font-bold shadow-md shadow-[#ff6b35]/20"
+                        className="hidden sm:inline-flex px-4 py-2 bg-[#ff6b35] text-white rounded-lg text-sm font-bold shadow-md shadow-[#ff6b35]/20"
                       >
                         {p}
                       </span>
@@ -412,7 +417,7 @@ export default function ProductsClient({
                       <Link
                         key={p}
                         href={pageUrl}
-                        className="px-3 sm:px-4 py-2 bg-[#1a1d24] border border-gray-700 text-gray-300 rounded-lg hover:border-[#ff6b35] hover:text-white transition text-sm font-semibold"
+                        className="hidden sm:inline-flex px-4 py-2 bg-[#1a1d24] border border-gray-700 text-gray-300 rounded-lg hover:border-[#ff6b35] hover:text-white transition text-sm font-semibold"
                       >
                         {p}
                       </Link>
@@ -424,12 +429,12 @@ export default function ProductsClient({
                     <Link
                       href={buildQueryUrl({ page: currentPage + 1 }, searchParams)}
                       rel="next"
-                      className="px-3 sm:px-4 py-2 bg-[#1a1d24] border border-gray-700 text-white rounded-lg hover:border-[#ff6b35] hover:text-[#ff6b35] transition text-sm font-semibold"
+                      className="px-3 sm:px-4 py-2 bg-[#1a1d24] border border-gray-700 text-white rounded-lg hover:border-[#ff6b35] hover:text-[#ff6b35] transition text-xs sm:text-sm font-semibold whitespace-nowrap"
                     >
                       {t('catalog.next')}
                     </Link>
                   ) : (
-                    <span className="px-3 sm:px-4 py-2 bg-[#1a1d24] border border-gray-800 text-gray-600 rounded-lg text-sm font-semibold cursor-not-allowed">
+                    <span className="px-3 sm:px-4 py-2 bg-[#1a1d24] border border-gray-800 text-gray-600 rounded-lg text-xs sm:text-sm font-semibold cursor-not-allowed whitespace-nowrap">
                       {t('catalog.next')}
                     </span>
                   )}

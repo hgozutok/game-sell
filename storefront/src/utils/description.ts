@@ -70,7 +70,9 @@ export function sanitizeDescriptionHtml(raw: string): string {
  */
 function splitFlattenedPlainText(text: string): string {
   let out = text
-    // En az 2 kelimelik BUYUK HARF baslik + hemen ardindan gelen BaslikHarfi+kucukHarf (orn. "GRAND THEFT AUTO VWhen")
+    // 1. Noktalama isaretinden (. ! ?) hemen sonra bosluksuz gelen yeni cumle/baslik (orn. "perspective.Pikmin", "more!This")
+    .replace(/([.!?])([A-Z][a-z])/g, '$1\n\n$2')
+    // 2. En az 2 kelimelik BUYUK HARF baslik + hemen ardindan gelen BaslikHarfi+kucukHarf (orn. "GRAND THEFT AUTO VWhen")
     .replace(
       /(^|[.!?:]\s+|\s)([A-Z][A-Z0-9'’&,\-:]{1,}(?:\s+[A-Z0-9][A-Z0-9'’&,\-:]*)+)([A-Z][a-z’']+)/g,
       (_m, prefix: string, heading: string, nextWord: string) => {
@@ -78,7 +80,13 @@ function splitFlattenedPlainText(text: string): string {
         return `${lead}### ${heading.trim()}\n${nextWord}`
       }
     )
-    // Baslangictaki "Includes:" bolumunu ayir
+    // 3. Paragraf basindaki TitleCase/cumle basligi + bosluksuz yapismis sonraki cumle (orn. "Pikmin at your paceReturn to your ship")
+    .replace(
+      /(^|\n\n)([A-Z][^\n.!?]{2,70}?\s+[^\n.!?]*?[a-z])([A-Z][a-z’']+)/g,
+      (_m, lead: string, heading: string, nextWord: string) =>
+        `${lead}### ${heading.trim()}\n${nextWord}`
+    )
+    // 4. Baslangictaki "Includes:" bolumunu ayir
     .replace(/^Includes:\s*/i, '### Includes\n')
 
   return out.trim()

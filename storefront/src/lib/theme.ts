@@ -1,9 +1,9 @@
 export type ThemeMode = 'auto' | 'dark' | 'light'
 export type ResolvedThemeMode = 'dark' | 'light'
 
-export interface ThemeSettings {
-  preset: string
-  mode: ThemeMode
+export const THEME_MODE_COOKIE = 'HUPI_THEME_MODE'
+
+export interface ThemePalette {
   primaryColor: string
   secondaryColor: string
   bgColor: string
@@ -11,6 +11,19 @@ export interface ThemeSettings {
   cardColor: string
   headerBgColor: string
   textColor: string
+}
+
+export interface ThemeSettings extends ThemePalette {
+  preset: string
+  mode: ThemeMode
+}
+
+export interface ThemePreset {
+  id: string
+  name: string
+  description: string
+  dark: ThemePalette
+  light: ThemePalette
 }
 
 export const DARK_SURFACE_DEFAULTS = {
@@ -29,35 +42,31 @@ export const LIGHT_SURFACE_DEFAULTS = {
   textColor: '#0f172a',
 }
 
-export interface ThemePreset {
-  id: string
-  name: string
-  description: string
-  theme: ThemeSettings
-}
-
-export const DEFAULT_THEME: ThemeSettings = {
-  preset: 'gaming-dark',
-  mode: 'auto',
-  primaryColor: '#ff6b35',
-  secondaryColor: '#f7931e',
-  ...DARK_SURFACE_DEFAULTS,
-}
-
 export const THEME_PRESETS: ThemePreset[] = [
   {
     id: 'gaming-dark',
     name: 'Gaming Turuncu',
-    description: 'Varsayılan koyu oyun mağazası teması',
-    theme: { ...DEFAULT_THEME },
+    description: 'Varsayılan turuncu vurgulu koyu ve açık tema',
+    dark: {
+      primaryColor: '#ff6b35',
+      secondaryColor: '#f7931e',
+      ...DARK_SURFACE_DEFAULTS,
+    },
+    light: {
+      primaryColor: '#ea580c',
+      secondaryColor: '#f97316',
+      bgColor: '#fffaf5',
+      surfaceColor: '#ffffff',
+      cardColor: '#fff1e6',
+      headerBgColor: '#ffffff',
+      textColor: '#1c1917',
+    },
   },
   {
     id: 'midnight-blue',
     name: 'Gece Mavisi',
-    description: 'Derin lacivert ve elektrik mavisi vurgular',
-    theme: {
-      preset: 'midnight-blue',
-      mode: 'dark',
+    description: 'Lacivert / buz mavisi zemin ve elektrik mavisi vurgular',
+    dark: {
       primaryColor: '#3b82f6',
       secondaryColor: '#06b6d4',
       bgColor: '#070b14',
@@ -66,14 +75,21 @@ export const THEME_PRESETS: ThemePreset[] = [
       headerBgColor: '#0f172a',
       textColor: '#f8fafc',
     },
+    light: {
+      primaryColor: '#2563eb',
+      secondaryColor: '#0891b2',
+      bgColor: '#f0f7ff',
+      surfaceColor: '#ffffff',
+      cardColor: '#e0f2fe',
+      headerBgColor: '#ffffff',
+      textColor: '#0c1e3a',
+    },
   },
   {
     id: 'emerald-cyber',
     name: 'Siber Zümrüt',
-    description: 'Koyu karbon zemin ve neon yeşil vurgular',
-    theme: {
-      preset: 'emerald-cyber',
-      mode: 'dark',
+    description: 'Zümrüt yeşili vurgularla koyu ve ferah açık tema',
+    dark: {
       primaryColor: '#10b981',
       secondaryColor: '#34d399',
       bgColor: '#07110e',
@@ -82,46 +98,7 @@ export const THEME_PRESETS: ThemePreset[] = [
       headerBgColor: '#0d1b16',
       textColor: '#ecfdf5',
     },
-  },
-  {
-    id: 'forest-neon',
-    name: 'Orman & Neon Yeşil',
-    description: 'Derin orman yeşili zemin ve canlı lime vurgular',
-    theme: {
-      preset: 'forest-neon',
-      mode: 'dark',
-      primaryColor: '#22c55e',
-      secondaryColor: '#84cc16',
-      bgColor: '#06100a',
-      surfaceColor: '#0c1d13',
-      cardColor: '#132a1c',
-      headerBgColor: '#0c1d13',
-      textColor: '#f0fdf4',
-    },
-  },
-  {
-    id: 'olive-tactical',
-    name: 'Taktik Yeşil',
-    description: 'Askeri/FPS temalı koyu zeytin yeşili tonları',
-    theme: {
-      preset: 'olive-tactical',
-      mode: 'dark',
-      primaryColor: '#65a30d',
-      secondaryColor: '#a3e635',
-      bgColor: '#0b0e0a',
-      surfaceColor: '#141912',
-      cardColor: '#1c2319',
-      headerBgColor: '#141912',
-      textColor: '#f7fee7',
-    },
-  },
-  {
-    id: 'mint-light',
-    name: 'Ferah Nane (Açık)',
-    description: 'Açık nane yeşili zeminli aydınlık tema',
-    theme: {
-      preset: 'mint-light',
-      mode: 'light',
+    light: {
       primaryColor: '#059669',
       secondaryColor: '#10b981',
       bgColor: '#f0fdf4',
@@ -132,12 +109,56 @@ export const THEME_PRESETS: ThemePreset[] = [
     },
   },
   {
+    id: 'forest-neon',
+    name: 'Orman & Neon Yeşil',
+    description: 'Orman yeşili zemin ve canlı lime vurgular',
+    dark: {
+      primaryColor: '#22c55e',
+      secondaryColor: '#84cc16',
+      bgColor: '#06100a',
+      surfaceColor: '#0c1d13',
+      cardColor: '#132a1c',
+      headerBgColor: '#0c1d13',
+      textColor: '#f0fdf4',
+    },
+    light: {
+      primaryColor: '#16a34a',
+      secondaryColor: '#65a30d',
+      bgColor: '#f4fce3',
+      surfaceColor: '#ffffff',
+      cardColor: '#e9fac8',
+      headerBgColor: '#ffffff',
+      textColor: '#14532d',
+    },
+  },
+  {
+    id: 'olive-tactical',
+    name: 'Taktik Yeşil',
+    description: 'Askeri/FPS temalı zeytin yeşili tonları',
+    dark: {
+      primaryColor: '#65a30d',
+      secondaryColor: '#a3e635',
+      bgColor: '#0b0e0a',
+      surfaceColor: '#141912',
+      cardColor: '#1c2319',
+      headerBgColor: '#141912',
+      textColor: '#f7fee7',
+    },
+    light: {
+      primaryColor: '#4d7c0f',
+      secondaryColor: '#65a30d',
+      bgColor: '#f7fee7',
+      surfaceColor: '#ffffff',
+      cardColor: '#ecfccb',
+      headerBgColor: '#ffffff',
+      textColor: '#1a2e05',
+    },
+  },
+  {
     id: 'royal-purple',
     name: 'Kraliyet Moru',
-    description: 'Mor ve pembe neon geçişli modern tema',
-    theme: {
-      preset: 'royal-purple',
-      mode: 'dark',
+    description: 'Mor ve pembe geçişli koyu ve lavanta açık tema',
+    dark: {
       primaryColor: '#8b5cf6',
       secondaryColor: '#ec4899',
       bgColor: '#0b0714',
@@ -146,24 +167,23 @@ export const THEME_PRESETS: ThemePreset[] = [
       headerBgColor: '#150f24',
       textColor: '#f5f3ff',
     },
-  },
-  {
-    id: 'clean-light',
-    name: 'Aydınlık Tema',
-    description: 'Temiz ve ferah açık zeminli mağaza teması',
-    theme: {
-      preset: 'clean-light',
-      mode: 'light',
-      primaryColor: '#ff6b35',
-      secondaryColor: '#f7931e',
-      bgColor: '#f8fafc',
+    light: {
+      primaryColor: '#7c3aed',
+      secondaryColor: '#db2777',
+      bgColor: '#faf5ff',
       surfaceColor: '#ffffff',
-      cardColor: '#f1f5f9',
+      cardColor: '#f3e8ff',
       headerBgColor: '#ffffff',
-      textColor: '#0f172a',
+      textColor: '#2e1065',
     },
   },
 ]
+
+export const DEFAULT_THEME: ThemeSettings = {
+  preset: 'gaming-dark',
+  mode: 'auto',
+  ...THEME_PRESETS[0].dark,
+}
 
 const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/
 
@@ -175,17 +195,29 @@ export function normalizeHexColor(value: unknown, fallback: string): string {
 export function normalizeTheme(raw: any): ThemeSettings {
   const mode: ThemeMode =
     raw?.mode === 'light' ? 'light' : raw?.mode === 'dark' ? 'dark' : 'auto'
+  // Eski light-only preset isimlerini yeni cift modlu presetlere esle
+  let preset = typeof raw?.preset === 'string' && raw.preset.trim() ? raw.preset.trim() : DEFAULT_THEME.preset
+  if (preset === 'clean-light') preset = 'gaming-dark'
+  if (preset === 'mint-light') preset = 'emerald-cyber'
+
   return {
-    preset: typeof raw?.preset === 'string' && raw.preset.trim() ? raw.preset.trim() : DEFAULT_THEME.preset,
+    preset,
     mode,
     primaryColor: normalizeHexColor(raw?.primaryColor, DEFAULT_THEME.primaryColor),
     secondaryColor: normalizeHexColor(raw?.secondaryColor, DEFAULT_THEME.secondaryColor),
     bgColor: normalizeHexColor(raw?.bgColor, DEFAULT_THEME.bgColor),
     surfaceColor: normalizeHexColor(raw?.surfaceColor, DEFAULT_THEME.surfaceColor),
     cardColor: normalizeHexColor(raw?.cardColor, DEFAULT_THEME.cardColor),
-    headerBgColor: normalizeHexColor(raw?.headerBgColor, normalizeHexColor(raw?.surfaceColor, DEFAULT_THEME.headerBgColor)),
+    headerBgColor: normalizeHexColor(
+      raw?.headerBgColor,
+      normalizeHexColor(raw?.surfaceColor, DEFAULT_THEME.headerBgColor)
+    ),
     textColor: normalizeHexColor(raw?.textColor, mode === 'light' ? '#0f172a' : DEFAULT_THEME.textColor),
   }
+}
+
+export function findThemePreset(presetId: string): ThemePreset | undefined {
+  return THEME_PRESETS.find((p) => p.id === presetId)
 }
 
 function isLightHex(hex: string): boolean {
@@ -199,25 +231,38 @@ function isLightHex(hex: string): boolean {
 }
 
 /**
- * Admin panelden gelen renk duzenini (primary/secondary) koruyarak,
- * kullanicinin sistem koyu/acik tercihine uygun efektif temayi cozer.
+ * Admin panelden gelen tema/renk ayarini ve kullanicinin koyu/acik tercihini
+ * birlestirerek her tema paketi icin uygun koyu veya acik paleti cozer.
  */
 export function resolveEffectiveTheme(
   adminTheme: ThemeSettings,
-  systemPrefersLight: boolean
+  systemPrefersLight: boolean,
+  userModeOverride?: ResolvedThemeMode | null
 ): ThemeSettings & { resolvedMode: ResolvedThemeMode } {
   const resolvedMode: ResolvedThemeMode =
-    adminTheme.mode === 'light'
-      ? 'light'
-      : adminTheme.mode === 'dark'
-        ? 'dark'
-        : systemPrefersLight
-          ? 'light'
-          : 'dark'
+    userModeOverride === 'light' || userModeOverride === 'dark'
+      ? userModeOverride
+      : adminTheme.mode === 'light'
+        ? 'light'
+        : adminTheme.mode === 'dark'
+          ? 'dark'
+          : systemPrefersLight
+            ? 'light'
+            : 'dark'
 
+  const preset = findThemePreset(adminTheme.preset)
+  if (preset) {
+    const palette = resolvedMode === 'light' ? preset.light : preset.dark
+    return {
+      ...adminTheme,
+      ...palette,
+      resolvedMode,
+    }
+  }
+
+  // Ozel (custom) tema seciliyse: adminin primary/secondary renklerini koru,
+  // arka plan/yuzey renklerini secilen moda gore uyarla.
   const bgIsLight = isLightHex(adminTheme.bgColor)
-
-  // Admin koyu zemin tanimladiysa ama kullanici acik moddaysa: adminin ana/ikincil renklerini koru, acik yuzeylere gec
   if (resolvedMode === 'light' && !bgIsLight) {
     return {
       ...adminTheme,
@@ -225,8 +270,6 @@ export function resolveEffectiveTheme(
       resolvedMode,
     }
   }
-
-  // Admin acik zemin tanimladiysa ama kullanici koyu moddaysa: adminin ana/ikincil renklerini koru, koyu yuzeylere gec
   if (resolvedMode === 'dark' && bgIsLight) {
     return {
       ...adminTheme,
@@ -243,9 +286,10 @@ export function resolveEffectiveTheme(
 
 export function themeToCssVars(
   theme: ThemeSettings,
-  systemPrefersLight = false
+  systemPrefersLight = false,
+  userModeOverride?: ResolvedThemeMode | null
 ): Record<string, string> {
-  const effective = resolveEffectiveTheme(theme, systemPrefersLight)
+  const effective = resolveEffectiveTheme(theme, systemPrefersLight, userModeOverride)
   const border = effective.resolvedMode === 'light' ? '#e2e8f0' : '#1f2937'
   const muted = effective.resolvedMode === 'light' ? '#475569' : '#9ca3af'
   return {
@@ -263,9 +307,10 @@ export function themeToCssVars(
 
 export function applyThemeToDocument(
   theme: ThemeSettings,
-  systemPrefersLight?: boolean
-): void {
-  if (typeof document === 'undefined') return
+  systemPrefersLight?: boolean,
+  userModeOverride?: ResolvedThemeMode | null
+): ResolvedThemeMode {
+  if (typeof document === 'undefined') return 'dark'
   const prefersLight =
     typeof systemPrefersLight === 'boolean'
       ? systemPrefersLight
@@ -273,11 +318,12 @@ export function applyThemeToDocument(
         typeof window.matchMedia === 'function' &&
         window.matchMedia('(prefers-color-scheme: light)').matches
 
-  const effective = resolveEffectiveTheme(theme, prefersLight)
+  const effective = resolveEffectiveTheme(theme, prefersLight, userModeOverride)
   const root = document.documentElement
   root.setAttribute('data-theme-mode', effective.resolvedMode)
-  const vars = themeToCssVars(theme, prefersLight)
+  const vars = themeToCssVars(theme, prefersLight, userModeOverride)
   for (const [key, value] of Object.entries(vars)) {
     root.style.setProperty(key, value)
   }
+  return effective.resolvedMode
 }

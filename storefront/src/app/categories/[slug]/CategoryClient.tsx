@@ -198,27 +198,32 @@ export default function CategoryClient({
 
             {/* Kalıcı Sayfalama */}
             {totalPages > 1 && (
-              <div className="mt-10 flex items-center justify-center gap-1 sm:gap-2 flex-wrap bg-[#15171c] border border-gray-800 rounded-xl p-6">
+              <div className="mt-10 flex items-center justify-center gap-1.5 sm:gap-2 flex-wrap bg-[#15171c] border border-gray-800 rounded-xl p-4 sm:p-6">
                 {/* Onceki Sayfa */}
                 {currentPage > 1 ? (
                   <Link
                     href={buildCategoryUrl(slug, { page: currentPage - 1 }, searchParams)}
                     rel="prev"
-                    className="px-3 sm:px-4 py-2 bg-[#1a1d24] border border-gray-700 text-white rounded-lg hover:border-[#ff6b35] hover:text-[#ff6b35] transition text-sm font-semibold"
+                    className="px-3 sm:px-4 py-2 bg-[#1a1d24] border border-gray-700 text-white rounded-lg hover:border-[#ff6b35] hover:text-[#ff6b35] transition text-xs sm:text-sm font-semibold whitespace-nowrap"
                   >
                     {t('catalog.previous')}
                   </Link>
                 ) : (
-                  <span className="px-3 sm:px-4 py-2 bg-[#1a1d24] border border-gray-800 text-gray-600 rounded-lg text-sm font-semibold cursor-not-allowed">
+                  <span className="px-3 sm:px-4 py-2 bg-[#1a1d24] border border-gray-800 text-gray-600 rounded-lg text-xs sm:text-sm font-semibold cursor-not-allowed whitespace-nowrap">
                     {t('catalog.previous')}
                   </span>
                 )}
 
-                {/* Sayfa Numaralari */}
+                {/* Mobilde kompakt sayfa gostergesi */}
+                <span className="sm:hidden px-3 py-2 text-xs font-bold text-gray-300 whitespace-nowrap">
+                  {currentPage} / {totalPages}
+                </span>
+
+                {/* Sayfa Numaralari (sm ve uzeri) */}
                 {getPaginationPages().map((p, idx) => {
                   if (p === 'ellipsis') {
                     return (
-                      <span key={`ellipsis-${idx}`} className="px-2 py-2 text-gray-500 text-sm">
+                      <span key={`ellipsis-${idx}`} className="hidden sm:inline-flex px-2 py-2 text-gray-500 text-sm">
                         …
                       </span>
                     )
@@ -231,7 +236,7 @@ export default function CategoryClient({
                     <span
                       key={p}
                       aria-current="page"
-                      className="px-3 sm:px-4 py-2 bg-[#ff6b35] text-white rounded-lg text-sm font-bold shadow-md shadow-[#ff6b35]/20"
+                      className="hidden sm:inline-flex px-4 py-2 bg-[#ff6b35] text-white rounded-lg text-sm font-bold shadow-md shadow-[#ff6b35]/20"
                     >
                       {p}
                     </span>
@@ -239,7 +244,7 @@ export default function CategoryClient({
                     <Link
                       key={p}
                       href={pageUrl}
-                      className="px-3 sm:px-4 py-2 bg-[#1a1d24] border border-gray-700 text-gray-300 rounded-lg hover:border-[#ff6b35] hover:text-white transition text-sm font-semibold"
+                      className="hidden sm:inline-flex px-4 py-2 bg-[#1a1d24] border border-gray-700 text-gray-300 rounded-lg hover:border-[#ff6b35] hover:text-white transition text-sm font-semibold"
                     >
                       {p}
                     </Link>
@@ -251,12 +256,12 @@ export default function CategoryClient({
                   <Link
                     href={buildCategoryUrl(slug, { page: currentPage + 1 }, searchParams)}
                     rel="next"
-                    className="px-3 sm:px-4 py-2 bg-[#1a1d24] border border-gray-700 text-white rounded-lg hover:border-[#ff6b35] hover:text-[#ff6b35] transition text-sm font-semibold"
+                    className="px-3 sm:px-4 py-2 bg-[#1a1d24] border border-gray-700 text-white rounded-lg hover:border-[#ff6b35] hover:text-[#ff6b35] transition text-xs sm:text-sm font-semibold whitespace-nowrap"
                   >
                     {t('catalog.next')}
                   </Link>
                 ) : (
-                  <span className="px-3 sm:px-4 py-2 bg-[#1a1d24] border border-gray-800 text-gray-600 rounded-lg text-sm font-semibold cursor-not-allowed">
+                  <span className="px-3 sm:px-4 py-2 bg-[#1a1d24] border border-gray-800 text-gray-600 rounded-lg text-xs sm:text-sm font-semibold cursor-not-allowed whitespace-nowrap">
                     {t('catalog.next')}
                   </span>
                 )}

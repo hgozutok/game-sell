@@ -7,7 +7,9 @@ import { adminApi } from '@/lib/admin-api'
 import {
   applyThemeToDocument,
   DEFAULT_THEME,
+  findThemePreset,
   normalizeTheme,
+  resolveEffectiveTheme,
   THEME_PRESETS,
   type ThemeMode,
   type ThemeSettings,
@@ -74,12 +76,16 @@ export default function ThemeSettingsCard() {
   }, [])
 
   const selectPreset = (presetId: string) => {
-    const found = THEME_PRESETS.find((p) => p.id === presetId)
+    const found = findThemePreset(presetId)
     if (!found) return
-    setTheme((prev) => ({
-      ...found.theme,
-      mode: prev.mode === 'auto' ? 'auto' : found.theme.mode,
-    }))
+    setTheme((prev) => {
+      const palette = prev.mode === 'light' ? found.light : found.dark
+      return {
+        preset: found.id,
+        mode: prev.mode,
+        ...palette,
+      }
+    })
   }
 
   const updateColor = (
@@ -170,16 +176,24 @@ export default function ThemeSettingsCard() {
                       <span className="font-bold text-white text-sm">{preset.name}</span>
                       <div className="flex items-center gap-1">
                         <span
+                          title="Koyu Zemin"
                           className="w-4 h-4 rounded-full border border-white/20"
-                          style={{ backgroundColor: preset.theme.bgColor }}
+                          style={{ backgroundColor: preset.dark.bgColor }}
                         />
                         <span
-                          className="w-4 h-4 rounded-full border border-white/20"
-                          style={{ backgroundColor: preset.theme.primaryColor }}
+                          title="Açık Zemin"
+                          className="w-4 h-4 rounded-full border border-gray-400/50"
+                          style={{ backgroundColor: preset.light.bgColor }}
                         />
                         <span
+                          title="Ana Renk"
                           className="w-4 h-4 rounded-full border border-white/20"
-                          style={{ backgroundColor: preset.theme.secondaryColor }}
+                          style={{ backgroundColor: preset.dark.primaryColor }}
+                        />
+                        <span
+                          title="İkincil Renk"
+                          className="w-4 h-4 rounded-full border border-white/20"
+                          style={{ backgroundColor: preset.dark.secondaryColor }}
                         />
                       </div>
                     </div>
@@ -264,43 +278,57 @@ export default function ThemeSettingsCard() {
             </div>
           </div>
 
-          {/* Canlı Mini Önizleme */}
-          <div
-            className="rounded-xl p-5 border"
-            style={{
-              backgroundColor: theme.bgColor,
-              borderColor: theme.mode === 'light' ? '#cbd5e1' : '#374151',
-              color: theme.textColor,
-            }}
-          >
-            <div className="text-xs uppercase tracking-wider opacity-70 mb-3">
-              Canlı Önizleme
-            </div>
-            <div
-              className="rounded-lg p-4 flex flex-wrap items-center justify-between gap-4 border"
-              style={{
-                backgroundColor: theme.cardColor,
-                borderColor: theme.mode === 'light' ? '#cbd5e1' : '#374151',
-              }}
-            >
-              <div>
-                <div className="font-bold text-base" style={{ color: theme.textColor }}>
-                  Örnek Oyun Anahtarı
+          {/* Canlı Mini Önizleme (Koyu & Açık) */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {([
+              { label: 'Koyu Tema Önizleme', preferLight: false },
+              { label: 'Açık Tema Önizleme', preferLight: true },
+            ] as const).map(({ label, preferLight }) => {
+              const preview = resolveEffectiveTheme(
+                { ...theme, mode: preferLight ? 'light' : 'dark' },
+                preferLight
+              )
+              return (
+                <div
+                  key={label}
+                  className="rounded-xl p-5 border"
+                  style={{
+                    backgroundColor: preview.bgColor,
+                    borderColor: preview.resolvedMode === 'light' ? '#cbd5e1' : '#374151',
+                    color: preview.textColor,
+                  }}
+                >
+                  <div className="text-xs uppercase tracking-wider opacity-70 mb-3">
+                    {label}
+                  </div>
+                  <div
+                    className="rounded-lg p-4 flex flex-wrap items-center justify-between gap-4 border"
+                    style={{
+                      backgroundColor: preview.cardColor,
+                      borderColor: preview.resolvedMode === 'light' ? '#cbd5e1' : '#374151',
+                    }}
+                  >
+                    <div>
+                      <div className="font-bold text-base" style={{ color: preview.textColor }}>
+                        Örnek Oyun Anahtarı
+                      </div>
+                      <div className="text-xs mt-1" style={{ color: preview.primaryColor }}>
+                        Steam • Anında Teslimat
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      className="px-4 py-2 rounded-md text-xs font-bold text-white"
+                      style={{
+                        backgroundImage: `linear-gradient(to right, ${preview.primaryColor}, ${preview.secondaryColor})`,
+                      }}
+                    >
+                      Sepete Ekle
+                    </button>
+                  </div>
                 </div>
-                <div className="text-xs mt-1" style={{ color: theme.primaryColor }}>
-                  Steam • Anında Teslimat
-                </div>
-              </div>
-              <button
-                type="button"
-                className="px-4 py-2 rounded-md text-xs font-bold text-white"
-                style={{
-                  backgroundImage: `linear-gradient(to right, ${theme.primaryColor}, ${theme.secondaryColor})`,
-                }}
-              >
-                Sepete Ekle
-              </button>
-            </div>
+              )
+            })}
           </div>
 
           {/* Kaydet */}

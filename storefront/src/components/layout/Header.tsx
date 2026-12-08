@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { useCartStore } from '@/store/cartStore'
 import { useCurrencyStore } from '@/store/currencyStore'
 import { useAuth } from '@/contexts/AuthContext'
+import { useThemeMode } from '@/contexts/ThemeContext'
 import { useT } from '@/components/useT'
 import { useLocale } from '@/i18n/LocaleProvider'
 import LanguageSwitcher from '@/components/LanguageSwitcher'
@@ -26,6 +27,7 @@ export default function Header() {
   const [debouncedSearch, setDebouncedSearch] = useState('')
   const getTotalItems = useCartStore((state) => state.getTotalItems)
   const { customer, logout } = useAuth()
+  const { resolvedMode, toggleMode } = useThemeMode()
   const t = useT()
   const locale = useLocale()
   const { selectedCurrency, currencies, setSelectedCurrency, loadCurrencyRates } = useCurrencyStore()
@@ -96,7 +98,7 @@ export default function Header() {
   }
 
   return (
-    <header className="bg-[#15171c] border-b border-gray-800 sticky top-0 z-50">
+    <header className="bg-[#15171c] border-b border-gray-800 sticky top-0 z-50 overflow-x-clip">
       {/* Top Banner */}
       {bannerText && (
         <div
@@ -136,15 +138,15 @@ export default function Header() {
             )}
           </Link>
 
-          {/* Desktop Navigation */}
-          <div className="hidden lg:flex items-center gap-3 xl:gap-5 text-sm xl:text-base whitespace-nowrap">
+          {/* Desktop Navigation (xl ve uzeri — 1280px altinda tasmayi onlemek icin drawer kullanilir) */}
+          <div className="hidden xl:flex items-center gap-4 2xl:gap-6 text-sm 2xl:text-base whitespace-nowrap">
             <Link href="/products" className="text-gray-300 hover:text-[#ff6b35] transition font-medium">
               {t('nav.allGames')}
             </Link>
             <Link href="/categories" className="text-gray-300 hover:text-[#ff6b35] transition font-medium">
               {t('nav.categories')}
             </Link>
-            <Link href="/deals" className="px-3 xl:px-4 py-2 bg-[#ff6b35] text-white rounded font-bold hover:bg-[#ff7b45] transition">
+            <Link href="/deals" className="px-3.5 py-2 bg-[#ff6b35] text-white rounded font-bold hover:bg-[#ff7b45] transition">
               {t('nav.deals')}
             </Link>
             <Link href="/new-releases" className="text-gray-300 hover:text-[#ff6b35] transition font-medium">
@@ -155,7 +157,7 @@ export default function Header() {
               target="_blank"
               rel="noopener noreferrer"
               title={t('nav.esimTitle')}
-              className="inline-flex items-center gap-1.5 px-2.5 xl:px-3 py-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 text-emerald-400 font-bold hover:bg-emerald-500/20 hover:border-emerald-400 transition"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 text-emerald-400 font-bold hover:bg-emerald-500/20 hover:border-emerald-400 transition"
             >
               {t('nav.esim')}
             </a>
@@ -163,8 +165,20 @@ export default function Header() {
 
           {/* Right Side Actions */}
           <div className="hidden md:flex items-center gap-2 xl:gap-3 flex-shrink-0">
+            {/* Tablet/kucuk ekranlarda arama ikonu */}
+            <Link
+              href="/search"
+              aria-label={t('nav.searchPlaceholder')}
+              title={t('nav.searchPlaceholder')}
+              className="xl:hidden p-2 bg-[#1a1d24] border border-gray-700 text-gray-300 hover:text-[#ff6b35] hover:border-[#ff6b35] rounded-lg transition"
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z" />
+              </svg>
+            </Link>
+
             <form
-              className="relative"
+              className="relative hidden xl:block"
               onSubmit={(e) => {
                 e.preventDefault()
                 const q = searchQuery.trim()
@@ -183,7 +197,7 @@ export default function Header() {
                   setSearchQuery(e.target.value)
                 }}
                 aria-label={t('nav.searchPlaceholder')}
-                className="bg-[#1a1d24] border border-gray-700 text-white px-3 py-2 rounded-lg w-36 lg:w-44 xl:w-56 text-sm focus:border-[#ff6b35] focus:outline-none"
+                className="bg-[#1a1d24] border border-gray-700 text-white px-3 py-2 rounded-lg w-44 2xl:w-60 text-sm focus:border-[#ff6b35] focus:outline-none"
               />
               {searchQuery && (
                 <button
@@ -198,6 +212,17 @@ export default function Header() {
             </form>
 
             <LanguageSwitcher />
+
+            {/* Dark / Light Tema Geçişi */}
+            <button
+              type="button"
+              onClick={toggleMode}
+              aria-label={resolvedMode === 'dark' ? 'Açık temaya geç' : 'Koyu temaya geç'}
+              title={resolvedMode === 'dark' ? 'Açık temaya geç' : 'Koyu temaya geç'}
+              className="p-2 bg-[#1a1d24] border border-gray-700 text-white rounded-lg hover:border-[#ff6b35] transition flex items-center justify-center"
+            >
+              {resolvedMode === 'dark' ? '☀️' : '🌙'}
+            </button>
 
             {/* Currency Selector */}
             <div className="relative">
@@ -240,17 +265,7 @@ export default function Header() {
               )}
             </div>
 
-            <a
-              href="https://hupiesim.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              title={t('nav.esimTitle')}
-              className="inline-flex lg:hidden items-center gap-1 px-3 py-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 text-emerald-400 text-sm font-bold hover:bg-emerald-500/20 transition"
-            >
-              {t('nav.esim')}
-            </a>
-
-            <Link href="/cart" className="relative text-gray-300 hover:text-[#ff6b35] transition">
+            <Link href="/cart" className="relative p-1.5 text-gray-300 hover:text-[#ff6b35] transition flex-shrink-0">
               <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
               </svg>
@@ -262,7 +277,7 @@ export default function Header() {
             </Link>
             {customer ? (
               <div className="relative group">
-                <button className="px-4 py-2 bg-[#1a1d24] border border-gray-700 text-white rounded-lg hover:border-[#ff6b35] transition font-medium flex items-center gap-2">
+                <button className="px-3 xl:px-4 py-2 bg-[#1a1d24] border border-gray-700 text-white rounded-lg hover:border-[#ff6b35] transition font-medium text-sm flex items-center gap-1.5 whitespace-nowrap">
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                   </svg>
@@ -284,18 +299,18 @@ export default function Header() {
                 </div>
               </div>
             ) : (
-              <Link href="/login" className="px-4 py-2 bg-[#1a1d24] border border-gray-700 text-white rounded-lg hover:border-[#ff6b35] transition font-medium">
+              <Link href="/login" className="px-3 xl:px-4 py-2 bg-[#1a1d24] border border-gray-700 text-white rounded-lg hover:border-[#ff6b35] transition font-medium text-sm whitespace-nowrap">
                 {t('nav.login')}
               </Link>
             )}
           </div>
 
-          {/* Tablet Only Hamburger Button (md to lg) */}
+          {/* Tablet / Kucuk Masaustu Hamburger Button (md to xl) */}
           <button
             onClick={() => setIsMenuOpen(!isMenuOpen)}
             aria-label={t('nav.menuLabel')}
             aria-expanded={isMenuOpen}
-            className="hidden md:block lg:hidden text-white p-2 hover:text-[#ff6b35] transition"
+            className="hidden md:block xl:hidden text-white p-2 hover:text-[#ff6b35] transition flex-shrink-0"
           >
             <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               {isMenuOpen ? (
@@ -355,7 +370,7 @@ export default function Header() {
 
         {/* Mobile Navigation Drawer */}
         {isMenuOpen && (
-          <div className="lg:hidden mt-4 pb-4 border-t border-gray-800 pt-4 space-y-4">
+          <div className="xl:hidden mt-4 pb-4 border-t border-gray-800 pt-4 space-y-4">
             {/* Dil ve Para Birimi Seçimi (Mobilde menü içinde şık görünüm) */}
             <div className="bg-[#1a1d24] border border-gray-800 rounded-xl p-3 space-y-2">
               <div className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">
@@ -365,6 +380,17 @@ export default function Header() {
                 <div>
                   <div className="text-[11px] text-gray-400 mb-1">{t('nav.language') || 'Dil'}</div>
                   <LanguageSwitcher />
+
+            {/* Dark / Light Tema Geçişi */}
+            <button
+              type="button"
+              onClick={toggleMode}
+              aria-label={resolvedMode === 'dark' ? 'Açık temaya geç' : 'Koyu temaya geç'}
+              title={resolvedMode === 'dark' ? 'Açık temaya geç' : 'Koyu temaya geç'}
+              className="p-2 bg-[#1a1d24] border border-gray-700 text-white rounded-lg hover:border-[#ff6b35] transition flex items-center justify-center"
+            >
+              {resolvedMode === 'dark' ? '☀️' : '🌙'}
+            </button>
                 </div>
                 <div>
                   <div className="text-[11px] text-gray-400 mb-1">{t('nav.currency') || 'Para Birimi'}</div>
@@ -385,6 +411,16 @@ export default function Header() {
                   </select>
                 </div>
               </div>
+              <button
+                type="button"
+                onClick={toggleMode}
+                className="w-full flex items-center justify-between px-3 py-2 bg-[#15171c] border border-gray-700 text-white rounded-lg text-sm font-semibold hover:border-[#ff6b35] transition"
+              >
+                <span>{resolvedMode === 'dark' ? '🌙 Koyu Tema' : '☀️ Açık Tema'}</span>
+                <span className="text-xs text-[#ff6b35]">
+                  {resolvedMode === 'dark' ? 'Açık Temaya Geç' : 'Koyu Temaya Geç'}
+                </span>
+              </button>
             </div>
 
             {/* Arama Çubuğu (Mobilde hızlı arama) */}

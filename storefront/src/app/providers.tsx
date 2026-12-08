@@ -4,20 +4,23 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { Toaster } from 'react-hot-toast'
 import { AuthProvider } from '@/contexts/AuthContext'
+import { ThemeProvider } from '@/contexts/ThemeContext'
 import { LocaleProvider } from '@/i18n/LocaleProvider'
 import UrlParamsSync from '@/components/UrlParamsSync'
 import { loadCartLimit } from '@/lib/cart-limit'
 import type { Locale } from '@/i18n/config'
-import { applyThemeToDocument, DEFAULT_THEME, type ThemeSettings } from '@/lib/theme'
+import { DEFAULT_THEME, type ResolvedThemeMode, type ThemeSettings } from '@/lib/theme'
 
 export function Providers({
   children,
   initialLocale,
   initialTheme = DEFAULT_THEME,
+  initialUserMode = null,
 }: {
   children: React.ReactNode
   initialLocale: Locale
   initialTheme?: ThemeSettings
+  initialUserMode?: ResolvedThemeMode | null
 }) {
   const [queryClient] = useState(
     () =>
@@ -36,35 +39,25 @@ export function Providers({
     void loadCartLimit()
   }, [])
 
-  // Sunucudan gelen tema degiskenlerini istemciye uygula ve sistem koyu/acik degisimini dinle
-  useEffect(() => {
-    applyThemeToDocument(initialTheme)
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
-    const mq = window.matchMedia('(prefers-color-scheme: light)')
-    const onChange = (e: MediaQueryListEvent) => {
-      applyThemeToDocument(initialTheme, e.matches)
-    }
-    mq.addEventListener('change', onChange)
-    return () => mq.removeEventListener('change', onChange)
-  }, [initialTheme])
-
   return (
     <QueryClientProvider client={queryClient}>
-      <LocaleProvider initialLocale={initialLocale}>
-        <UrlParamsSync />
-        {/* Global toast — toast cagiran her sayfa icin tek Toaster */}
-        <Toaster
-          position="top-center"
-          toastOptions={{
-            style: {
-              background: 'var(--theme-surface)',
-              color: 'var(--theme-text)',
-              border: '1px solid var(--theme-primary)',
-            },
-          }}
-        />
-        <AuthProvider>{children}</AuthProvider>
-      </LocaleProvider>
+      <ThemeProvider initialTheme={initialTheme} initialUserMode={initialUserMode}>
+        <LocaleProvider initialLocale={initialLocale}>
+          <UrlParamsSync />
+          {/* Global toast — toast cagiran her sayfa icin tek Toaster */}
+          <Toaster
+            position="top-center"
+            toastOptions={{
+              style: {
+                background: 'var(--theme-surface)',
+                color: 'var(--theme-text)',
+                border: '1px solid var(--theme-primary)',
+              },
+            }}
+          />
+          <AuthProvider>{children}</AuthProvider>
+        </LocaleProvider>
+      </ThemeProvider>
     </QueryClientProvider>
   )
 }

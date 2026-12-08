@@ -7,11 +7,11 @@ import SiteChrome from '@/components/layout/SiteChrome'
 import GoogleAnalytics from '@/components/analytics/GoogleAnalytics'
 import {
   DEFAULT_THEME,
-  DARK_SURFACE_DEFAULTS,
-  LIGHT_SURFACE_DEFAULTS,
   normalizeTheme,
   resolveEffectiveTheme,
+  THEME_MODE_COOKIE,
   themeToCssVars,
+  type ResolvedThemeMode,
   type ThemeSettings,
 } from '@/lib/theme'
 import {
@@ -157,15 +157,18 @@ function SiteJsonLd() {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const locale = await resolveRequestLocale()
   const dir = localeDir(locale)
+  const cookieStore = await cookies()
+  const rawUserMode = cookieStore.get(THEME_MODE_COOKIE)?.value
+  const userModeOverride: ResolvedThemeMode | null =
+    rawUserMode === 'light' || rawUserMode === 'dark' ? rawUserMode : null
   const { gaMeasurementId, theme } = await getPublicSiteConfig()
-  const effectiveInitial = resolveEffectiveTheme(theme, false)
-  const themeStyle = themeToCssVars(theme, false) as React.CSSProperties
+  const effectiveInitial = resolveEffectiveTheme(theme, false, userModeOverride)
+  const themeStyle = themeToCssVars(theme, false, userModeOverride) as React.CSSProperties
 
-  // Otomatik modda ilk boyamadan once kullanicinin sistem temasini (koyu/acik) algila
-  // ve admin renk duzenini (--theme-primary / --theme-secondary) koruyarak uygula.
+  // Otomatik modda (ve kullanici manuel secim yapmadiysa) ilk boyamadan once sistem temasini algila
   const autoThemeBootScript =
-    theme.mode === 'auto'
-      ? `(function(){try{var l=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches;var r=document.documentElement;var darkVars=${JSON.stringify(
+    theme.mode === 'auto' && !userModeOverride
+      ? `(function(){try{var s=null;try{s=localStorage.getItem('${THEME_MODE_COOKIE}')}catch(e){}var l=s==='light'?true:s==='dark'?false:(window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches);var r=document.documentElement;var darkVars=${JSON.stringify(
           themeToCssVars(theme, false)
         )};var lightVars=${JSON.stringify(
           themeToCssVars(theme, true)
@@ -187,7 +190,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         </head>
       ) : null}
       <body className={`${inter.className} antialiased`}>
-        <Providers initialLocale={locale} initialTheme={theme}>
+        <Providers initialLocale={locale} initialTheme={theme} initialUserMode={userModeOverride}>
           <SiteChrome>{children}</SiteChrome>
         </Providers>
         <SiteJsonLd />
