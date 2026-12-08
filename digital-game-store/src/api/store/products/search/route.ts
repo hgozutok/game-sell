@@ -1,5 +1,6 @@
 import type { MedusaRequest, MedusaResponse } from '@medusajs/framework/http'
 import { Modules, ContainerRegistrationKeys } from '@medusajs/framework/utils'
+import { cleanKinguinDescription } from '../../../../utils/kinguin-sync'
 
 /**
  * GET /store/products/search
@@ -284,6 +285,79 @@ export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
         }
       })
       .filter((p): p is any => p !== null)
+
+    if ((handle || id) && shaped.length === 1) {
+      try {
+        const target = shaped[0]
+        if (target?.metadata?.provider === 'kinguin' || target?.metadata?.kinguin_id) {
+          const kinguinService = req.scope.resolve('kinguin') as any
+          let kpRows = await kinguinService
+            .listKinguinProducts({ medusa_product_id: target.id }, { take: 1 })
+            .catch(() => [])
+          if (!kpRows?.length && target?.metadata?.kinguin_id) {
+            kpRows = await kinguinService
+              .listKinguinProducts({ kinguin_id: String(target.metadata.kinguin_id) }, { take: 1 })
+              .catch(() => [])
+          }
+          let kp = kpRows?.[0]
+          let raw = (kp?.raw_payload || {}) as Record<string, any>
+
+          // Eger raw_payload icinde activationDetails veya languages yoksa tekil Kinguin API'den cek (ilk acilista zenginlestir)
+          if (
+            kp?.kinguin_id &&
+            raw.activationDetails === undefined &&
+            !Array.isArray(raw.languages) &&
+            typeof kinguinService.getProduct === 'function'
+          ) {
+            try {
+              const fresh = await Promise.race([
+                kinguinService.getProduct(String(kp.kinguin_id)),
+                new Promise<null>((resolve) => setTimeout(() => resolve(null), 4000)),
+              ])
+              if (fresh?.raw) {
+                raw = fresh.raw
+                if (fresh.description) kp.description = fresh.description
+                await kinguinService.upsertProduct(fresh).catch(() => undefined)
+              }
+            } catch {
+              /* Kinguin API gecici hatasi sayfa acilisini bozmaz */
+            }
+          }
+
+          const enrichedDesc = cleanKinguinDescription(kp?.description || raw.description)
+          const activationDetails = cleanKinguinDescription(raw.activationDetails)
+          const languages = Array.isArray(raw.languages)
+            ? raw.languages.map((l: any) => String(l).trim()).filter(Boolean)
+            : target.metadata?.languages || []
+          const developer =
+            Array.isArray(raw.developers) && raw.developers.length
+              ? raw.developers.join(', ')
+              : target.metadata?.developer
+          const publisher =
+            Array.isArray(raw.publishers) && raw.publishers.length
+              ? raw.publishers.join(', ')
+              : target.metadata?.publisher
+          const releaseDate = kp?.release_date
+            ? new Date(kp.release_date).toISOString().slice(0, 10)
+            : raw.releaseDate || target.metadata?.release_date
+
+          shaped[0] = {
+            ...target,
+            description: enrichedDesc || target.description,
+            metadata: {
+              ...(target.metadata || {}),
+              ...(languages.length ? { languages } : {}),
+              ...(activationDetails ? { activation_details: activationDetails } : {}),
+              ...(developer ? { developer } : {}),
+              ...(publisher ? { publisher } : {}),
+              ...(releaseDate ? { release_date: releaseDate } : {}),
+            },
+          }
+        }
+      } catch (e: any) {
+        console.warn('[Product search] Kinguin detay zenginlestirme atlandi:', e?.message)
+      }
+    }
 
     if (hideZeroStock && !handle && !id && shaped.length) {
       try {
