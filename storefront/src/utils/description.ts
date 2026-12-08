@@ -17,11 +17,24 @@ const ALLOWED_TAGS = new Set([
   'h6',
   'blockquote',
   'hr',
+  'a',
+  'img',
+  'figure',
+  'figcaption',
   'div',
   'span',
 ])
 
-const HTML_TAG_HINT_RE = /<(p|br|ul|ol|li|h[1-6]|div|strong|b|em|i|blockquote)\b[^>]*>/i
+const HTML_TAG_HINT_RE = /<(p|br|ul|ol|li|h[1-6]|div|strong|b|em|i|blockquote|a|img)\b[^>]*>/i
+
+function isKinguinUrl(url: string): boolean {
+  try {
+    const host = new URL(url).hostname.toLowerCase()
+    return host === 'kinguin.net' || host.endsWith('.kinguin.net')
+  } catch {
+    return /kinguin\.net/i.test(url)
+  }
+}
 
 function escapeHtml(text: string): string {
   return text
@@ -42,18 +55,46 @@ export function sanitizeDescriptionHtml(raw: string): string {
     .replace(/<(script|style|iframe|object|embed|noscript|svg|form|input|button)\b[^>]*\/?>/gi, '')
     .replace(/<!--[\s\S]*?-->/g, '')
 
-  html = html.replace(/<\/?([a-zA-Z0-9]+)(\s[^>]*)?\/?>/g, (match, tagName: string) => {
+  // Kinguin urun linklerini kaldir; harici uretici/aktivasyon linklerini koru
+  html = html.replace(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi, (_m, attrs: string, inner: string) => {
+    const hrefMatch = attrs.match(/href\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i)
+    const href = (hrefMatch?.[1] || hrefMatch?.[2] || hrefMatch?.[3] || '').trim()
+    if (/^https?:\/\//i.test(href) && !isKinguinUrl(href)) {
+      return `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${inner}</a>`
+    }
+    return isKinguinUrl(inner) ? '' : inner
+  })
+
+  html = html.replace(/<\/?([a-zA-Z0-9]+)(\s[^>]*)?\/?>/g, (match, tagName: string, attrs = '') => {
     const rawTag = tagName.toLowerCase()
     if (!ALLOWED_TAGS.has(rawTag)) return ''
     // Urun aciklamasi icinde ekstra <h1> olusmasin diye <h2>'ye indirge
     const tag = rawTag === 'h1' ? 'h2' : rawTag
     if (match.startsWith('</')) return `</${tag}>`
     if (tag === 'br' || tag === 'hr') return `<${tag} />`
+    if (tag === 'img') {
+      const srcMatch = attrs.match(/src\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i)
+      const src = (srcMatch?.[1] || srcMatch?.[2] || srcMatch?.[3] || '').trim()
+      if (!/^https?:\/\//i.test(src)) return ''
+      const altMatch = attrs.match(/alt\s*=\s*(?:"([^"]*)"|'([^']*)')/i)
+      const alt = escapeHtml(altMatch?.[1] || altMatch?.[2] || '')
+      return `<img src="${escapeHtml(src)}" alt="${alt}" loading="lazy" />`
+    }
+    if (tag === 'a') {
+      const hrefMatch = attrs.match(/href\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i)
+      const href = (hrefMatch?.[1] || hrefMatch?.[2] || hrefMatch?.[3] || '').trim()
+      if (/^https?:\/\//i.test(href) && !isKinguinUrl(href)) {
+        return `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">`
+      }
+      return ''
+    }
     return `<${tag}>`
   })
 
-  // Duz metin icinde gecen ham http(s) URL'lerini temizle
-  html = html.replace(/https?:\/\/[^\s<>"{}|\\^`[\]]+/gi, '').replace(/\s+([.,!?;:])/g, '$1')
+  // Duz metin icinde gecen ham Kinguin URL'lerini temizle (harici linkler kalir)
+  html = html
+    .replace(/https?:\/\/(?:[a-z0-9-]+\.)*kinguin\.net[^\s<>"{}|\\^`[\]]*/gi, '')
+    .replace(/\s+([.,!?;:])/g, '$1')
 
   return html.trim()
 }
@@ -64,9 +105,9 @@ export function sanitizeDescriptionHtml(raw: string): string {
  */
 function splitFlattenedPlainText(text: string): string {
   let out = text
-    // 0. Duz metindeki ham http(s) URL'lerini kaldir
+    // 0. Yapisik URL'lerin onune bosluk koy ve Kinguin linklerini kaldir (harici URL'ler kalir)
     .replace(/([a-zA-Z0-9])(https?:\/\/)/g, '$1 $2')
-    .replace(/https?:\/\/[^\s<>"{}|\\^`[\]]+/gi, '')
+    .replace(/https?:\/\/(?:[a-z0-9-]+\.)*kinguin\.net[^\s<>"{}|\\^`[\]]*/gi, '')
     .replace(/\s+([.,!?;:])/g, '$1')
     // 1. Noktalama isaretinden (. ! ?) hemen sonra bosluksuz gelen yeni cumle/baslik (orn. "perspective.Pikmin", "more!This")
     .replace(/([.!?])([A-Z][a-z])/g, '$1\n\n$2')
@@ -108,12 +149,17 @@ function splitFlattenedPlainText(text: string): string {
 }
 
 function cleanPlainLine(line: string): string {
-  return escapeHtml(
-    line
-      .replace(/https?:\/\/[^\s<>"{}|\\^`[\]]+/gi, '')
-      .replace(/\s+([.,!?;:])/g, '$1')
-      .replace(/\s{2,}/g, ' ')
-      .trim()
+  const withoutKinguin = line
+    .replace(/https?:\/\/(?:[a-z0-9-]+\.)*kinguin\.net[^\s<>"{}|\\^`[\]]*/gi, '')
+    .replace(/\s+([.,!?;:])/g, '$1')
+    .replace(/\s{2,}/g, ' ')
+    .trim()
+
+  const escaped = escapeHtml(withoutKinguin)
+  return escaped.replace(
+    /(https?:\/\/[^\s<>"')]+?)([.,!?;:]*)(?=\s|$)/g,
+    (_m, url: string, punct: string) =>
+      `<a href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>${punct}`
   )
 }
 

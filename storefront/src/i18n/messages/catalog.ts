@@ -504,6 +504,27 @@ export const catalog: MessageTable = {
     fr: '📖 À PROPOS DE CE JEU',
     ar: '📖 عن هذه اللعبة',
   },
+  'product.tabDescription': {
+    en: 'Description',
+    tr: 'Açıklama',
+    de: 'Beschreibung',
+    fr: 'Description',
+    ar: 'الوصف',
+  },
+  'product.tabActivation': {
+    en: 'Key Activation',
+    tr: 'Anahtar Aktivasyonu',
+    de: 'Schlüsselaktivierung',
+    fr: 'Activation de la clé',
+    ar: 'تفعيل المفتاح',
+  },
+  'product.tabLanguages': {
+    en: 'Languages',
+    tr: 'Diller',
+    de: 'Sprachen',
+    fr: 'Langues',
+    ar: 'اللغات',
+  },
   'product.platform': {
     en: 'Platform',
     tr: 'Platform',

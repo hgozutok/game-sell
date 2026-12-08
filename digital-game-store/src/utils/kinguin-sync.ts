@@ -122,7 +122,20 @@ const ALLOWED_DESCRIPTION_TAGS = new Set([
   "h6",
   "blockquote",
   "hr",
+  "a",
+  "img",
+  "figure",
+  "figcaption",
 ])
+
+function isKinguinUrl(url: string): boolean {
+  try {
+    const host = new URL(url).hostname.toLowerCase()
+    return host === "kinguin.net" || host.endsWith(".kinguin.net")
+  } catch {
+    return /kinguin\.net/i.test(url)
+  }
+}
 
 /**
  * Kinguin aciklamasini Medusa product.description icin temizler:
@@ -138,8 +151,18 @@ export function cleanKinguinDescription(raw: string | null | undefined): string 
     // HTML yorumlarini kaldir
     .replace(/<!--[\s\S]*?-->/g, "")
 
-  // Sadece izin verilen etiketleri koru; ozellikleri temizle (linkler <a> haric tutulur)
-  html = html.replace(/<\/?([a-zA-Z0-9]+)(\s[^>]*)?\/?>/g, (match, tagName: string) => {
+  // Sadece izin verilen etiketleri koru; <a> icin harici/aktivasyon linklerini koru, Kinguin linklerini kaldir
+  html = html.replace(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi, (_m, attrs: string, inner: string) => {
+    const hrefMatch = attrs.match(/href\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i)
+    const href = (hrefMatch?.[1] || hrefMatch?.[2] || hrefMatch?.[3] || "").trim()
+    if (/^https?:\/\//i.test(href) && !isKinguinUrl(href)) {
+      const safeHref = href.replace(/"/g, "&quot;")
+      return `<a href="${safeHref}" target="_blank" rel="noopener noreferrer">${inner}</a>`
+    }
+    return isKinguinUrl(inner) ? "" : inner
+  })
+
+  html = html.replace(/<\/?([a-zA-Z0-9]+)(\s[^>]*)?\/?>/g, (match, tagName: string, attrs = "") => {
     const rawTag = tagName.toLowerCase()
     if (!ALLOWED_DESCRIPTION_TAGS.has(rawTag)) {
       return ""
@@ -152,11 +175,33 @@ export function cleanKinguinDescription(raw: string | null | undefined): string 
     if (tag === "br" || tag === "hr") {
       return `<${tag} />`
     }
+    if (tag === "img") {
+      const srcMatch = attrs.match(/src\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i)
+      const src = (srcMatch?.[1] || srcMatch?.[2] || srcMatch?.[3] || "").trim()
+      if (!/^https?:\/\//i.test(src)) {
+        return ""
+      }
+      const altMatch = attrs.match(/alt\s*=\s*(?:"([^"]*)"|'([^']*)')/i)
+      const alt = (altMatch?.[1] || altMatch?.[2] || "").replace(/"/g, "&quot;")
+      const safeSrc = src.replace(/"/g, "&quot;")
+      return `<img src="${safeSrc}" alt="${alt}" loading="lazy" />`
+    }
+    if (tag === "a") {
+      const hrefMatch = attrs.match(/href\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i)
+      const href = (hrefMatch?.[1] || hrefMatch?.[2] || hrefMatch?.[3] || "").trim()
+      if (/^https?:\/\//i.test(href) && !isKinguinUrl(href)) {
+        const safeHref = href.replace(/"/g, "&quot;")
+        return `<a href="${safeHref}" target="_blank" rel="noopener noreferrer">`
+      }
+      return ""
+    }
     return `<${tag}>`
   })
 
-  // Duz metin veya link metni icinde kalan ham http(s) URL'lerini temizle
-  html = html.replace(/https?:\/\/[^\s<>"{}|\\^`[\]]+/gi, "")
+  // Duz metin icinde kalan Kinguin URL'lerini kaldir (harici uretici/aktivasyon URL'leri kalir)
+  html = html
+    .replace(/https?:\/\/(?:[a-z0-9-]+\.)*kinguin\.net[^\s<>"{}|\\^`[\]]*/gi, "")
+    .replace(/\s+([.,!?;:])/g, "$1")
 
   // Bosluklari sadece yatay olarak normalize et, satir sonlarini koru
   const clean = html
@@ -378,6 +423,23 @@ export async function listKinguinProduct(
     : null
   const genreCategoryIds = await getOrCreateGenreCategoryIds(productModule, kp.genres)
 
+  const raw = (kp.raw_payload || {}) as Record<string, any>
+  const languages = Array.isArray(raw.languages)
+    ? raw.languages.map((l: any) => String(l).trim()).filter(Boolean)
+    : []
+  const activationDetails = cleanKinguinDescription(raw.activationDetails)
+  const developer =
+    Array.isArray(raw.developers) && raw.developers.length
+      ? raw.developers.join(", ")
+      : undefined
+  const publisher =
+    Array.isArray(raw.publishers) && raw.publishers.length
+      ? raw.publishers.join(", ")
+      : undefined
+  const releaseDate = kp.release_date
+    ? new Date(kp.release_date).toISOString().slice(0, 10)
+    : raw.releaseDate || undefined
+
   const metadata: Record<string, any> = {
     provider: "kinguin",
     provider_product_id: kp.product_id,
@@ -392,6 +454,11 @@ export async function listKinguinProduct(
     margin_source: computed.marginSource,
     imported_at: new Date().toISOString(),
     genres: kp.genres || [],
+    ...(languages.length ? { languages } : {}),
+    ...(activationDetails ? { activation_details: activationDetails } : {}),
+    ...(developer ? { developer } : {}),
+    ...(publisher ? { publisher } : {}),
+    ...(releaseDate ? { release_date: releaseDate } : {}),
   }
 
   let productId = kp.medusa_product_id

@@ -1,6 +1,7 @@
 /**
- * Mevcut Kinguin urunlerinin Medusa product.description alanlarini
- * kinguin_product.description (ham HTML) uzerinden guvenli formatla gunceller.
+ * Mevcut Kinguin urunlerinin Medusa product.description ve metadata alanlarini
+ * (activation_details, languages, developer, publisher, release_date)
+ * kinguin_product uzerinden gunceller.
  *
  * Calistirma: npx medusa exec ./src/scripts/backfill-kinguin-descriptions.ts
  */
@@ -27,15 +28,46 @@ export default async function ({ container }: any) {
 
     for (const kp of rows) {
       const productId = kp.medusa_product_id
-      const rawDesc = kp.description || kp.raw_payload?.description
+      const raw = (kp.raw_payload || {}) as Record<string, any>
+      const rawDesc = kp.description || raw.description
       const formatted = cleanKinguinDescription(rawDesc)
-      if (!productId || !formatted) {
+      const activationDetails = cleanKinguinDescription(raw.activationDetails)
+      const languages = Array.isArray(raw.languages)
+        ? raw.languages.map((l: any) => String(l).trim()).filter(Boolean)
+        : []
+      const developer =
+        Array.isArray(raw.developers) && raw.developers.length
+          ? raw.developers.join(", ")
+          : undefined
+      const publisher =
+        Array.isArray(raw.publishers) && raw.publishers.length
+          ? raw.publishers.join(", ")
+          : undefined
+      const releaseDate = kp.release_date
+        ? new Date(kp.release_date).toISOString().slice(0, 10)
+        : raw.releaseDate || undefined
+
+      if (!productId || (!formatted && !activationDetails && !languages.length)) {
         skipped++
         continue
       }
 
       try {
-        await productModule.updateProducts(productId, { description: formatted })
+        const existing = await productModule.listProducts({ id: productId }, { take: 1 })
+        const currentMeta = (existing?.[0]?.metadata || {}) as Record<string, any>
+        const nextMeta: Record<string, any> = {
+          ...currentMeta,
+          ...(languages.length ? { languages } : {}),
+          ...(activationDetails ? { activation_details: activationDetails } : {}),
+          ...(developer ? { developer } : {}),
+          ...(publisher ? { publisher } : {}),
+          ...(releaseDate ? { release_date: releaseDate } : {}),
+        }
+
+        await productModule.updateProducts(productId, {
+          ...(formatted ? { description: formatted } : {}),
+          metadata: nextMeta,
+        })
         updated++
       } catch (err: any) {
         failed++

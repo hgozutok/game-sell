@@ -50,6 +50,7 @@ interface Product {
     provider?: string
     provider_image?: string
     provider_region_code?: string
+    activation_details?: string
     translations?: Record<string, { description?: string }>
   }
   display_price?: {
@@ -78,6 +79,7 @@ export default function ProductDetailClient({
   const [loading, setLoading] = useState(!initialProduct)
   const [selectedVariant, setSelectedVariant] = useState(0)
   const [selectedImage, setSelectedImage] = useState(0)
+  const [activeInfoTab, setActiveInfoTab] = useState<'description' | 'activation' | 'languages'>('description')
   const [amount, setAmount] = useState(0)
   const currencies = useCurrencyStore((state) => state.currencies)
   const addItem = useCartStore((state) => state.addItem)
@@ -609,20 +611,106 @@ export default function ProductDetailClient({
           </div>
         </div>
 
-        {/* Description */}
+        {/* Description / Key Activation / Languages Tabs */}
         {(() => {
           const formattedHtml = formatProductDescriptionHtml(
             resolveLocalizedDescription(product, locale)
           )
-          if (!formattedHtml) return null
+          const activationHtml = formatProductDescriptionHtml(
+            product.metadata?.activation_details
+          )
+          const languagesList = product.metadata?.languages || []
+          const hasDescription = Boolean(formattedHtml)
+          const hasActivation = Boolean(activationHtml)
+          const hasLanguages = languagesList.length > 0
+
+          if (!hasDescription && !hasActivation && !hasLanguages) return null
+
+          const currentTab: 'description' | 'activation' | 'languages' =
+            activeInfoTab === 'activation' && hasActivation
+              ? 'activation'
+              : activeInfoTab === 'languages' && hasLanguages
+                ? 'languages'
+                : hasDescription
+                  ? 'description'
+                  : hasActivation
+                    ? 'activation'
+                    : 'languages'
+
+          const proseClasses =
+            'text-gray-300 leading-relaxed space-y-4 [&_p]:mb-4 [&_p:last-child]:mb-0 [&_h1]:text-2xl [&_h1]:font-bold [&_h1]:text-white [&_h1]:mt-6 [&_h1]:mb-3 [&_h2]:text-xl [&_h2]:font-bold [&_h2]:text-white [&_h2]:mt-6 [&_h2]:mb-3 [&_h3]:text-lg [&_h3]:font-bold [&_h3]:text-white [&_h3]:mt-5 [&_h3]:mb-2 [&_h4]:text-base [&_h4]:font-bold [&_h4]:text-white [&_h4]:mt-4 [&_h4]:mb-2 [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:space-y-1.5 [&_ul]:mb-4 [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:space-y-1.5 [&_ol]:mb-4 [&_li]:text-gray-300 [&_strong]:text-white [&_strong]:font-semibold [&_b]:text-white [&_b]:font-semibold [&_a]:text-[#ff6b35] [&_a]:underline hover:[&_a]:text-[#f7931e] [&_blockquote]:border-l-4 [&_blockquote]:border-[#ff6b35]/60 [&_blockquote]:pl-4 [&_blockquote]:italic [&_blockquote]:text-gray-400 [&_hr]:border-gray-800 [&_hr]:my-6 [&_img]:max-w-full [&_img]:h-auto [&_img]:rounded-xl [&_img]:my-4 [&_img]:border [&_img]:border-gray-800'
+
           return (
             <div className="mt-12">
-              <div className="gaming-card p-8">
-                <h2 className="text-3xl font-black text-white mb-6">{t('product.about')}</h2>
-                <div
-                  className="text-gray-300 leading-relaxed space-y-4 [&_p]:mb-4 [&_p:last-child]:mb-0 [&_h1]:text-2xl [&_h1]:font-bold [&_h1]:text-white [&_h1]:mt-6 [&_h1]:mb-3 [&_h2]:text-xl [&_h2]:font-bold [&_h2]:text-white [&_h2]:mt-6 [&_h2]:mb-3 [&_h3]:text-lg [&_h3]:font-bold [&_h3]:text-white [&_h3]:mt-5 [&_h3]:mb-2 [&_h4]:text-base [&_h4]:font-bold [&_h4]:text-white [&_h4]:mt-4 [&_h4]:mb-2 [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:space-y-1.5 [&_ul]:mb-4 [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:space-y-1.5 [&_ol]:mb-4 [&_li]:text-gray-300 [&_strong]:text-white [&_strong]:font-semibold [&_b]:text-white [&_b]:font-semibold [&_a]:text-[#ff6b35] [&_a]:underline hover:[&_a]:text-[#f7931e] [&_blockquote]:border-l-4 [&_blockquote]:border-[#ff6b35]/60 [&_blockquote]:pl-4 [&_blockquote]:italic [&_blockquote]:text-gray-400 [&_hr]:border-gray-800 [&_hr]:my-6"
-                  dangerouslySetInnerHTML={{ __html: formattedHtml }}
-                />
+              <div className="gaming-card p-6 sm:p-8">
+                <div className="flex flex-wrap items-center gap-2 border-b border-gray-800 pb-4 mb-6">
+                  {hasDescription && (
+                    <button
+                      type="button"
+                      onClick={() => setActiveInfoTab('description')}
+                      className={`px-4 py-2 rounded-lg text-sm font-bold transition ${
+                        currentTab === 'description'
+                          ? 'bg-[#ff6b35] text-white'
+                          : 'bg-[#1a1d24] text-gray-300 hover:text-white border border-gray-700'
+                      }`}
+                    >
+                      📖 {t('product.tabDescription')}
+                    </button>
+                  )}
+                  {hasActivation && (
+                    <button
+                      type="button"
+                      onClick={() => setActiveInfoTab('activation')}
+                      className={`px-4 py-2 rounded-lg text-sm font-bold transition ${
+                        currentTab === 'activation'
+                          ? 'bg-[#ff6b35] text-white'
+                          : 'bg-[#1a1d24] text-gray-300 hover:text-white border border-gray-700'
+                      }`}
+                    >
+                      🔑 {t('product.tabActivation')}
+                    </button>
+                  )}
+                  {hasLanguages && (
+                    <button
+                      type="button"
+                      onClick={() => setActiveInfoTab('languages')}
+                      className={`px-4 py-2 rounded-lg text-sm font-bold transition ${
+                        currentTab === 'languages'
+                          ? 'bg-[#ff6b35] text-white'
+                          : 'bg-[#1a1d24] text-gray-300 hover:text-white border border-gray-700'
+                      }`}
+                    >
+                      🌐 {t('product.tabLanguages')} ({languagesList.length})
+                    </button>
+                  )}
+                </div>
+
+                {currentTab === 'description' && hasDescription && (
+                  <div
+                    className={proseClasses}
+                    dangerouslySetInnerHTML={{ __html: formattedHtml }}
+                  />
+                )}
+
+                {currentTab === 'activation' && hasActivation && (
+                  <div
+                    className={proseClasses}
+                    dangerouslySetInnerHTML={{ __html: activationHtml }}
+                  />
+                )}
+
+                {currentTab === 'languages' && hasLanguages && (
+                  <div className="flex flex-wrap gap-2.5">
+                    {languagesList.map((language: string) => (
+                      <span
+                        key={language}
+                        className="px-4 py-2 bg-[#1a1d24] text-gray-200 rounded-lg border border-gray-700 text-sm font-semibold"
+                      >
+                        {language}
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           )
