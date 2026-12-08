@@ -17,12 +17,11 @@ const ALLOWED_TAGS = new Set([
   'h6',
   'blockquote',
   'hr',
-  'a',
   'div',
   'span',
 ])
 
-const HTML_TAG_HINT_RE = /<(p|br|ul|ol|li|h[1-6]|div|strong|b|em|i|blockquote|a)\b[^>]*>/i
+const HTML_TAG_HINT_RE = /<(p|br|ul|ol|li|h[1-6]|div|strong|b|em|i|blockquote)\b[^>]*>/i
 
 function escapeHtml(text: string): string {
   return text
@@ -43,23 +42,18 @@ export function sanitizeDescriptionHtml(raw: string): string {
     .replace(/<(script|style|iframe|object|embed|noscript|svg|form|input|button)\b[^>]*\/?>/gi, '')
     .replace(/<!--[\s\S]*?-->/g, '')
 
-  html = html.replace(/<\/?([a-zA-Z0-9]+)(\s[^>]*)?\/?>/g, (match, tagName: string, attrs = '') => {
+  html = html.replace(/<\/?([a-zA-Z0-9]+)(\s[^>]*)?\/?>/g, (match, tagName: string) => {
     const rawTag = tagName.toLowerCase()
     if (!ALLOWED_TAGS.has(rawTag)) return ''
     // Urun aciklamasi icinde ekstra <h1> olusmasin diye <h2>'ye indirge
     const tag = rawTag === 'h1' ? 'h2' : rawTag
     if (match.startsWith('</')) return `</${tag}>`
     if (tag === 'br' || tag === 'hr') return `<${tag} />`
-    if (tag === 'a') {
-      const hrefMatch = attrs.match(/href\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i)
-      const href = (hrefMatch?.[1] || hrefMatch?.[2] || hrefMatch?.[3] || '').trim()
-      if (/^https?:\/\//i.test(href)) {
-        return `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">`
-      }
-      return '<a>'
-    }
     return `<${tag}>`
   })
+
+  // Duz metin icinde gecen ham http(s) URL'lerini temizle
+  html = html.replace(/https?:\/\/[^\s<>"{}|\\^`[\]]+/gi, '').replace(/\s+([.,!?;:])/g, '$1')
 
   return html.trim()
 }
@@ -70,9 +64,29 @@ export function sanitizeDescriptionHtml(raw: string): string {
  */
 function splitFlattenedPlainText(text: string): string {
   let out = text
+    // 0. Duz metindeki ham http(s) URL'lerini kaldir
+    .replace(/([a-zA-Z0-9])(https?:\/\/)/g, '$1 $2')
+    .replace(/https?:\/\/[^\s<>"{}|\\^`[\]]+/gi, '')
+    .replace(/\s+([.,!?;:])/g, '$1')
     // 1. Noktalama isaretinden (. ! ?) hemen sonra bosluksuz gelen yeni cumle/baslik (orn. "perspective.Pikmin", "more!This")
     .replace(/([.!?])([A-Z][a-z])/g, '$1\n\n$2')
-    // 2. En az 2 kelimelik BUYUK HARF baslik + hemen ardindan gelen BaslikHarfi+kucukHarf (orn. "GRAND THEFT AUTO VWhen")
+    // 2. Bilinen Kinguin / oyun aciklamasi bolum basliklarini ayir
+    .replace(
+      /\s*((?:🔥|⭐|🎮|⚡|📌|✅)\s*(?:Why You'll Love It|Key Features|Features|How It Works|Good to Know|System Requirements|Activation Details|About This Game|What's Included)|(?:Why You'll Love It|How It Works|Good to Know|Key Features|System Requirements|Minimum Requirements|Recommended Requirements|Activation Details|About This Game|What's Included))\s+/g,
+      '\n\n### $1\n'
+    )
+    // 3. "Headline Game – 4% Chance", "Other Featured Games – 16% Combined Chance" gibi alt basliklari ayir
+    .replace(
+      /\s*((?:Headline Game|Other Featured Games|Other Possible Rewards)\s*[–-]\s*[^.\n]{1,40}?Chance)\s+/g,
+      '\n\n### $1\n'
+    )
+    // 4. "... (Steam) — 4%" veya "4% chance to ..." gibi liste ogelerini ayir
+    .replace(
+      /([A-Z0-9][^.\n]{2,80}?\([^)\n]{2,30}\)\s*[—–-]\s*\d+(?:\.\d+)?%)\s*/g,
+      '\n- $1\n'
+    )
+    .replace(/\s+(\d+(?:\.\d+)?%\s+(?:combined\s+)?chance\b)/gi, '\n- $1')
+    // 5. En az 2 kelimelik BUYUK HARF baslik + hemen ardindan gelen BaslikHarfi+kucukHarf (orn. "GRAND THEFT AUTO VWhen")
     .replace(
       /(^|[.!?:]\s+|\s)([A-Z][A-Z0-9'’&,\-:]{1,}(?:\s+[A-Z0-9][A-Z0-9'’&,\-:]*)+)([A-Z][a-z’']+)/g,
       (_m, prefix: string, heading: string, nextWord: string) => {
@@ -80,16 +94,27 @@ function splitFlattenedPlainText(text: string): string {
         return `${lead}### ${heading.trim()}\n${nextWord}`
       }
     )
-    // 3. Paragraf basindaki TitleCase/cumle basligi + bosluksuz yapismis sonraki cumle (orn. "Pikmin at your paceReturn to your ship")
+    // 6. Paragraf basindaki TitleCase/cumle basligi + bosluksuz yapismis sonraki cumle (orn. "Pikmin at your paceReturn to your ship")
     .replace(
       /(^|\n\n)([A-Z][^\n.!?]{2,70}?\s+[^\n.!?]*?[a-z])([A-Z][a-z’']+)/g,
       (_m, lead: string, heading: string, nextWord: string) =>
         `${lead}### ${heading.trim()}\n${nextWord}`
     )
-    // 4. Baslangictaki "Includes:" bolumunu ayir
+    // 7. Baslangictaki "Includes:" bolumunu ayir
     .replace(/^Includes:\s*/i, '### Includes\n')
+    .replace(/\n{3,}/g, '\n\n')
 
   return out.trim()
+}
+
+function cleanPlainLine(line: string): string {
+  return escapeHtml(
+    line
+      .replace(/https?:\/\/[^\s<>"{}|\\^`[\]]+/gi, '')
+      .replace(/\s+([.,!?;:])/g, '$1')
+      .replace(/\s{2,}/g, ' ')
+      .trim()
+  )
 }
 
 /**
@@ -120,10 +145,10 @@ function plainTextToHtml(text: string): string {
       if (rest.length) {
         const isRestBullets = rest.every((l) => /^([-*•])\s+/.test(l))
         if (isRestBullets) {
-          const items = rest.map((l) => `<li>${escapeHtml(l.replace(/^([-*•])\s+/, ''))}</li>`).join('')
+          const items = rest.map((l) => `<li>${cleanPlainLine(l.replace(/^([-*•])\s+/, ''))}</li>`).join('')
           out.push(`<ul>${items}</ul>`)
         } else {
-          out.push(`<p>${rest.map((l) => escapeHtml(l)).join('<br />')}</p>`)
+          out.push(`<p>${rest.map((l) => cleanPlainLine(l)).join('<br />')}</p>`)
         }
       }
       continue
@@ -131,12 +156,12 @@ function plainTextToHtml(text: string): string {
 
     const isBulletBlock = lines.every((l) => /^([-*•])\s+/.test(l))
     if (isBulletBlock) {
-      const items = lines.map((l) => `<li>${escapeHtml(l.replace(/^([-*•])\s+/, ''))}</li>`).join('')
+      const items = lines.map((l) => `<li>${cleanPlainLine(l.replace(/^([-*•])\s+/, ''))}</li>`).join('')
       out.push(`<ul>${items}</ul>`)
       continue
     }
 
-    const joined = lines.map((l) => escapeHtml(l)).join('<br />')
+    const joined = lines.map((l) => cleanPlainLine(l)).join('<br />')
     out.push(`<p>${joined}</p>`)
   }
 

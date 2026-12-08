@@ -122,7 +122,6 @@ const ALLOWED_DESCRIPTION_TAGS = new Set([
   "h6",
   "blockquote",
   "hr",
-  "a",
 ])
 
 /**
@@ -139,8 +138,8 @@ export function cleanKinguinDescription(raw: string | null | undefined): string 
     // HTML yorumlarini kaldir
     .replace(/<!--[\s\S]*?-->/g, "")
 
-  // Sadece izin verilen etiketleri koru; ozellikleri temizle (<a> icin sadece guvenli href)
-  html = html.replace(/<\/?([a-zA-Z0-9]+)(\s[^>]*)?\/?>/g, (match, tagName: string, attrs = "") => {
+  // Sadece izin verilen etiketleri koru; ozellikleri temizle (linkler <a> haric tutulur)
+  html = html.replace(/<\/?([a-zA-Z0-9]+)(\s[^>]*)?\/?>/g, (match, tagName: string) => {
     const rawTag = tagName.toLowerCase()
     if (!ALLOWED_DESCRIPTION_TAGS.has(rawTag)) {
       return ""
@@ -153,17 +152,11 @@ export function cleanKinguinDescription(raw: string | null | undefined): string 
     if (tag === "br" || tag === "hr") {
       return `<${tag} />`
     }
-    if (tag === "a") {
-      const hrefMatch = attrs.match(/href\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i)
-      const href = (hrefMatch?.[1] || hrefMatch?.[2] || hrefMatch?.[3] || "").trim()
-      if (/^https?:\/\//i.test(href)) {
-        const safeHref = href.replace(/"/g, "&quot;")
-        return `<a href="${safeHref}" target="_blank" rel="noopener noreferrer">`
-      }
-      return "<a>"
-    }
     return `<${tag}>`
   })
+
+  // Duz metin veya link metni icinde kalan ham http(s) URL'lerini temizle
+  html = html.replace(/https?:\/\/[^\s<>"{}|\\^`[\]]+/gi, "")
 
   // Bosluklari sadece yatay olarak normalize et, satir sonlarini koru
   const clean = html
