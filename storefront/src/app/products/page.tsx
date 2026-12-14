@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
 import ProductsClient from './ProductsClient'
+import { fetchListing } from '@/lib/server-products'
 
 const API_URL =
   process.env.MEDUSA_BACKEND_URL_SERVER ||
@@ -108,7 +109,11 @@ async function fetchFacets(): Promise<{ platforms: string[]; genres: string[] }>
   }
 }
 
-/** Sunucu tarafinda filtrelenmis ve sayfalanmis urunleri ceker */
+/**
+ * Sunucu tarafinda filtrelenmis ve sayfalanmis urunleri ceker. Backend
+ * hatasinda son basarili yanit varsa o kullanilir; yoksa hata firlatilir ki
+ * sayfa bos katalog olarak sunulmasin (bkz. lib/server-products.ts).
+ */
 async function fetchProducts(params: {
   page: number
   limit: number
@@ -117,49 +122,29 @@ async function fetchProducts(params: {
   sort?: string
   min?: number
   max?: number
-}) {
-  try {
-    const headers = PUBLISHABLE_KEY ? { 'x-publishable-api-key': PUBLISHABLE_KEY } : undefined
-    const offset = (params.page - 1) * params.limit
-
-    const q = new URLSearchParams()
-    q.set('limit', String(params.limit))
-    q.set('offset', String(offset))
-
-    if (params.platform && params.platform !== 'all') {
-      q.set('platform', params.platform)
-    }
-    if (params.genre && params.genre !== 'all') {
-      q.set('genre', params.genre)
-    }
-    if (params.sort && params.sort !== 'popular') {
-      q.set('sort_by', params.sort)
-    }
-    if (params.min !== undefined && params.min > 0) {
-      q.set('price_min', String(params.min))
-    }
-    if (params.max !== undefined && params.max < 1000) {
-      q.set('price_max', String(params.max))
-    }
-
-    const res = await fetch(`${API_URL}/store/products/search?${q.toString()}`, {
-      headers,
-      cache: 'no-store', // Her sayfa/filtre istegi anlik gelsin
-    })
-
-    if (!res.ok) {
-      return { products: [], count: 0 }
-    }
-
-    const data = await res.json()
-    return {
-      products: data.products || [],
-      count: data.count || 0,
-    }
-  } catch (error) {
-    console.error('[products/page] fetchProducts hatasi:', error)
-    return { products: [], count: 0 }
+}): Promise<{ products: any[]; count: number }> {
+  const q: Record<string, string | number> = {
+    limit: params.limit,
+    offset: (params.page - 1) * params.limit,
   }
+
+  if (params.platform && params.platform !== 'all') {
+    q.platform = params.platform
+  }
+  if (params.genre && params.genre !== 'all') {
+    q.genre = params.genre
+  }
+  if (params.sort && params.sort !== 'popular') {
+    q.sort_by = params.sort
+  }
+  if (params.min !== undefined && params.min > 0) {
+    q.price_min = params.min
+  }
+  if (params.max !== undefined && params.max < 1000) {
+    q.price_max = params.max
+  }
+
+  return fetchListing(q)
 }
 
 function ProductGridSkeleton() {

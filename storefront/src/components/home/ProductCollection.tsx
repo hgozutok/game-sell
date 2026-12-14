@@ -31,6 +31,11 @@ interface Product {
   created_at?: string
 }
 
+// Backend istegi bu kadar surede bitmezse kesilir.
+const REQUEST_TIMEOUT_MS = 10000
+// Backend'in gecici hatalarinda (eszamanli sorgu cakismasi) bir kez yeniden dener.
+const RETRY_DELAY_MS = 1500
+
 interface ProductCollectionProps {
   title: string
   filter: "featured" | "discounted" | "bestsellers" | "new"
@@ -41,43 +46,63 @@ export default function ProductCollection({ title, filter, viewAllLink }: Produc
   const t = useT()
   const [products, setProducts] = useState<Product[]>([])
   const [loading, setLoading] = useState(true)
+  // Bolum eskiden hata/0 urun durumunda tamamen kayboluyordu; hata artik gorunur.
+  const [failed, setFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
+    let cancelled = false
+
     const fetchProducts = async () => {
-      try {
-        const params: any = { limit: 12 }
+      const params: any = { limit: 12 }
 
-        // Koleksiyon türüne göre sıralama / filtreleme
-        switch (filter) {
-          case "featured":
-            params.sort_by = "popular"
-            break
-          case "discounted":
-            params.sort_by = "popular"
-            break
-          case "bestsellers":
-            params.sort_by = "popular"
-            break
-          case "new":
-            params.sort_by = "newest"
-            break
-        }
-
-        // Medusa 2 çekirdek /store/products yerine yüksek performanslı /store/products/search kullanılır
-        const response = await api.get("/store/products/search", { params })
-
-        if (response.data?.products) {
-          setProducts(response.data.products)
-        }
-      } catch (error) {
-        console.error(`Failed to fetch ${filter} products:`, error)
-      } finally {
-        setLoading(false)
+      // Koleksiyon türüne göre sıralama / filtreleme
+      switch (filter) {
+        case "featured":
+          params.sort_by = "popular"
+          break
+        case "discounted":
+          params.sort_by = "popular"
+          break
+        case "bestsellers":
+          params.sort_by = "popular"
+          break
+        case "new":
+          params.sort_by = "newest"
+          break
       }
+
+      for (let retry = 0; retry <= 1; retry++) {
+        try {
+          // Medusa 2 çekirdek /store/products yerine yüksek performanslı /store/products/search kullanılır
+          const response = await api.get("/store/products/search", { params, timeout: REQUEST_TIMEOUT_MS })
+
+          if (!cancelled) setProducts(response.data?.products || [])
+          return
+        } catch (error) {
+          console.error(`Failed to fetch ${filter} products (attempt ${retry + 1}):`, error)
+          if (retry === 0) await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS))
+        }
+      }
+
+      if (!cancelled) setFailed(true)
     }
 
-    fetchProducts()
-  }, [filter])
+    fetchProducts().finally(() => {
+      if (!cancelled) setLoading(false)
+    })
+
+    return () => {
+      cancelled = true
+    }
+  }, [filter, attempt])
+
+  // Yeniden dene: durum burada sifirlanir, attempt degisince istek yeniden atilir
+  const retry = () => {
+    setLoading(true)
+    setFailed(false)
+    setAttempt((value) => value + 1)
+  }
 
   if (loading) {
     return (
@@ -86,6 +111,21 @@ export default function ProductCollection({ title, filter, viewAllLink }: Produc
           <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#ff6b35]"></div>
         </div>
       </div>
+    )
+  }
+
+  if (failed) {
+    return (
+      <section className="py-8">
+        <h2 className="text-4xl font-bold text-white mb-2">{title}</h2>
+        <div className="h-1 w-20 bg-gradient-to-r from-[#ff6b35] to-[#f7931e] rounded-full mb-8"></div>
+        <div className="gaming-card p-8 flex flex-col items-center text-center gap-4">
+          <p className="text-gray-400">{t("home.loadError")}</p>
+          <button type="button" onClick={retry} className="btn-primary px-6 py-3">
+            {t("error.retry")}
+          </button>
+        </div>
+      </section>
     )
   }
 

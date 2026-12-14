@@ -6,10 +6,11 @@ import { useT } from '@/components/useT'
 
 export default function Error({
   error,
-  reset,
+  retry,
 }: {
   error: Error & { digest?: string }
-  reset: () => void
+  // retry: sunucu bilesenlerini yeniden ceker (katalog hatasinda istek tekrarlanir)
+  retry: () => void
 }) {
   const t = useT()
 
@@ -29,7 +30,7 @@ export default function Error({
           <p className="text-xs text-gray-600 mb-6 font-mono">{t('error.code', { code: error.digest })}</p>
         )}
         <div className="flex flex-col sm:flex-row gap-3 justify-center">
-          <button onClick={() => reset()} className="btn-primary px-6 py-3">
+          <button onClick={() => retry()} className="btn-primary px-6 py-3">
             {t('error.retry')}
           </button>
           <Link

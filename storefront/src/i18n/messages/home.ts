@@ -213,6 +213,13 @@ export const home: MessageTable = {
     fr: 'Tout voir',
     ar: 'عرض الكل',
   },
+  'home.loadError': {
+    en: 'We couldn’t load these games right now. Please try again.',
+    tr: 'Oyunlar şu anda yüklenemedi. Lütfen tekrar deneyin.',
+    de: 'Die Spiele konnten gerade nicht geladen werden. Bitte versuche es erneut.',
+    fr: 'Les jeux n’ont pas pu être chargés pour le moment. Veuillez réessayer.',
+    ar: 'تعذّر تحميل الألعاب حاليًا. يرجى المحاولة مرة أخرى.',
+  },
   'home.offerBadge': {
     en: 'LIMITED TIME OFFER',
     tr: 'SINIRLI SÜRE',

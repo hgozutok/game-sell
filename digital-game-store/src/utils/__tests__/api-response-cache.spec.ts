@@ -80,4 +80,77 @@ describe("api-response-cache", () => {
     clearApiResponseCache()
     expect((await cachedJson("store:rates", 1000, async () => ({ y: 2 }))).body).toBe('{"y":2}')
   })
+
+  it("staleIfError ile sureci dolmus kopya varsa hata yerine o gonderilir", async () => {
+    const build = jest
+      .fn()
+      .mockResolvedValueOnce({ n: 1 })
+      .mockRejectedValueOnce(new Error("shared memory dolu"))
+    await cachedJson("k", 1000, build, { staleIfError: true })
+    now += 1001
+    expect(await cachedJson("k", 1000, build, { staleIfError: true })).toEqual({
+      body: '{"n":1}',
+      hit: false,
+      stale: true,
+    })
+  })
+
+  it("staleIfError aciksa da eski kopya yoksa hata yayilir", async () => {
+    const build = jest.fn().mockRejectedValue(new Error("db yok"))
+    await expect(cachedJson("k", 1000, build, { staleIfError: true })).rejects.toThrow("db yok")
+  })
+
+  it("secenek verilmeyince sureci dolmus kopya hata durumunda kullanilmaz", async () => {
+    const build = jest
+      .fn()
+      .mockResolvedValueOnce({ n: 1 })
+      .mockRejectedValueOnce(new Error("db yok"))
+    await cachedJson("k", 1000, build)
+    now += 1001
+    await expect(cachedJson("k", 1000, build)).rejects.toThrow("db yok")
+  })
+
+  it("toplam govde boyutu asilinca en uzak zamanda kullanilan girdi atilir", async () => {
+    const MiB = 1024 * 1024
+    const doldur = (key: string) => cachedJson(key, 1000, async () => ({ pad: "x".repeat(MiB) }))
+    const taze = (key: string) => cachedJson(key, 1000, async () => ({ taze: true }))
+
+    for (let i = 0; i < 31; i++) await doldur(`k${i}`)
+    // k0'i en son kullanilan yap; sonra tasma yaratacak bir girdi ekle
+    expect((await cachedJson("k0", 1000, async () => ({}))).hit).toBe(true)
+    await doldur("yeni")
+
+    expect((await taze("k0")).hit).toBe(true)
+    expect((await taze("yeni")).hit).toBe(true)
+    expect(await taze("k1")).toEqual({ body: '{"taze":true}', hit: false })
+  })
+
+  it("asilma durumunda en eski kullanilan olsa bile taze girdi kalir, sureci gecen atilir", async () => {
+    const MiB = 1024 * 1024
+    const doldur = (key: string, ttl: number) =>
+      cachedJson(key, ttl, async () => ({ pad: "x".repeat(MiB) }))
+
+    await doldur("kalici", 100000)
+    for (let i = 0; i < 30; i++) await doldur(`surecek${i}`, 1000)
+    now += 1001
+    await doldur("yeni", 1000)
+
+    expect((await cachedJson("kalici", 1000, async () => ({ taze: true }))).hit).toBe(true)
+    expect((await cachedJson("yeni", 1000, async () => ({ taze: true }))).hit).toBe(true)
+  })
+
+  it("girdi sayisi asilinca en eski girdiler atilir", async () => {
+    for (let i = 0; i < 2005; i++) await cachedJson(`e${i}`, 1000, async () => ({ i }))
+    const taze = (key: string) => cachedJson(key, 1000, async () => ({ taze: true }))
+    expect(await taze("e0")).toEqual({ body: '{"taze":true}', hit: false })
+    expect((await taze("e2004")).hit).toBe(true)
+  })
+
+  it("bosalatma sonrasi boyut sayaci sifirdan baslar", async () => {
+    const MiB = 1024 * 1024
+    for (let i = 0; i < 40; i++) await cachedJson(`k${i}`, 1000, async () => ({ pad: "x".repeat(MiB) }))
+    clearApiResponseCache()
+    await cachedJson("sonraki", 1000, async () => ({ pad: "x".repeat(MiB) }))
+    expect((await cachedJson("sonraki", 1000, async () => ({}))).hit).toBe(true)
+  })
 })

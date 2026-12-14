@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import { Suspense } from 'react'
 import Link from 'next/link'
 import CategoryClient from './CategoryClient'
+import { ListingUnavailableError, fetchListing } from '@/lib/server-products'
 
 const API_URL =
   process.env.MEDUSA_BACKEND_URL_SERVER ||
@@ -79,27 +80,17 @@ async function fetchCategoryData(slug: string, page: number) {
 
     if (!category) return null
 
-    // 3) Urunleri cek
-    const q = new URLSearchParams()
-    q.set('limit', String(PER_PAGE))
-    q.set('offset', String(offset))
+    // 3) Urunleri ceker (backend hatasinda son basarili yanit kullanilir)
+    const q: Record<string, string | number> = { limit: PER_PAGE, offset }
+    q[category.kind === 'collection' ? 'collection_id' : 'category_id'] = category.id
 
-    if (category.kind === 'collection') {
-      q.set('collection_id', category.id)
-    } else {
-      q.set('category_id', category.id)
-    }
+    const { products, count } = await fetchListing(q)
 
-    const searchRes = await fetch(`${API_URL}/store/products/search?${q.toString()}`, {
-      headers,
-      cache: 'no-store',
-    }).then((r) => (r.ok ? r.json() : null)).catch(() => null)
-
-    const products = searchRes?.products || []
-    const total = searchRes?.count || products.length
-
-    return { category, products, total }
+    return { category, products, total: count }
   } catch (error) {
+    // Kategori bulundu ama urun listesi alinamadi: "kategori yok" (404) degil,
+    // hata siniri gosterilir
+    if (error instanceof ListingUnavailableError) throw error
     console.error(`[category/page] fetchCategoryData(${slug}) hatasi:`, error)
     return null
   }

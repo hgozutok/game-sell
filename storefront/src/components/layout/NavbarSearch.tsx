@@ -26,6 +26,11 @@ interface SearchSuggestion {
   }>
 }
 
+// Backend istegi bu kadar surede bitmezse kesilir (axios varsayilani bekleme suresizdir).
+const REQUEST_TIMEOUT_MS = 8000
+// Backend'in gecici hatalarinda bir kez yeniden denenir.
+const RETRY_DELAY_MS = 1000
+
 export default function NavbarSearch({
   autoFocus = false,
   className = '',
@@ -45,6 +50,9 @@ export default function NavbarSearch({
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<SearchSuggestion[]>([])
   const [loading, setLoading] = useState(false)
+  // Backend hatasi "sonuc yok" sanilmasin: ayri mesaj ve tekrar deneme gosterilir.
+  const [failed, setFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
   const [open, setOpen] = useState(false)
 
   const containerRef = useRef<HTMLDivElement>(null)
@@ -80,32 +88,51 @@ export default function NavbarSearch({
     if (trimmed.length < 2) {
       setResults([])
       setLoading(false)
+      setFailed(false)
       return
     }
 
     let cancelled = false
+
     setLoading(true)
     const timer = setTimeout(async () => {
-      try {
-        const res = await api.get('/store/products/search', {
-          params: { q: trimmed, limit: 6 },
-        })
-        if (!cancelled) {
-          setResults(res.data?.products || [])
-          setOpen(true)
+      // null = denemeler tükendi; bos dizi = backend yanit verdi, sonuc yok
+      let found: SearchSuggestion[] | null = null
+      for (let retry = 0; retry <= 1 && found === null && !cancelled; retry++) {
+        try {
+          const res = await api.get('/store/products/search', {
+            params: { q: trimmed, limit: 6 },
+            timeout: REQUEST_TIMEOUT_MS,
+          })
+          found = res.data?.products || []
+        } catch {
+          if (retry === 0) await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS))
         }
-      } catch {
-        if (!cancelled) setResults([])
-      } finally {
-        if (!cancelled) setLoading(false)
       }
+      if (cancelled) return
+      setLoading(false)
+      if (found === null) {
+        setResults([])
+        setFailed(true)
+        return
+      }
+      setResults(found)
+      setFailed(false)
+      setOpen(true)
     }, 250)
 
     return () => {
       cancelled = true
       clearTimeout(timer)
     }
-  }, [query])
+  }, [query, attempt])
+
+  // Tekrar dene: durum sifirlanir, attempt degisince istek yeniden atilir
+  const retrySearch = () => {
+    setLoading(true)
+    setFailed(false)
+    setAttempt((value) => value + 1)
+  }
 
   const submitSearch = (e: React.FormEvent) => {
     e.preventDefault()
@@ -163,6 +190,17 @@ export default function NavbarSearch({
         <div className="absolute start-0 end-0 mt-2 min-w-[280px] sm:min-w-[340px] bg-[#15171c] border border-gray-700 rounded-xl shadow-2xl z-50 overflow-hidden">
           {loading ? (
             <div className="px-4 py-3 text-xs text-gray-400">Aranıyor...</div>
+          ) : failed ? (
+            <div className="px-4 py-3 text-xs text-gray-400 flex items-center justify-between gap-3">
+              <span>Arama şu an yapılamıyor.</span>
+              <button
+                type="button"
+                onClick={retrySearch}
+                className="btn-primary px-3 py-1.5 text-xs whitespace-nowrap"
+              >
+                Tekrar dene
+              </button>
+            </div>
           ) : results.length === 0 ? (
             <div className="px-4 py-3 text-xs text-gray-400">
               Sonuç bulunamadı.
