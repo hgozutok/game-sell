@@ -104,16 +104,16 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
 
   if (!data || !data.category) {
     return {
-      title: 'Kategori Bulunamadı | HUPIPLAY',
+      title: 'Category not found',
       robots: { index: false, follow: false },
     }
   }
 
   const { category } = data
   const baseTitle = `${category.title} Games`
-  const title = page > 1 ? `${baseTitle} (Page ${page}) | HUPIPLAY` : `${baseTitle} | HUPIPLAY`
+  const title = page > 1 ? `${baseTitle} (Page ${page})` : baseTitle
   const canonical = page > 1 ? `${SITE_URL}/categories/${slug}?page=${page}` : `${SITE_URL}/categories/${slug}`
-  const description = `Buy ${category.title} digital game keys at best prices. Instant delivery via email with secure checkout at HUPIPLAY.`
+  const description = `Browse ${title}. Compare editions and prices, then check the platform, activation method and region for each game.`
 
   return {
     title,

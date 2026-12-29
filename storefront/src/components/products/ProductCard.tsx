@@ -157,7 +157,7 @@ export default function ProductCard({ product }: ProductCardProps) {
   }
 
   return (
-    <Link href={`/products/${productUrl}`} className="group block h-full">
+    <Link href={`/products/${productUrl}`} prefetch={false} className="group block h-full">
       <div className="gaming-card h-full flex flex-col">
         {/* Image Container */}
         <div className="relative h-64 bg-gradient-to-br from-gray-800 to-gray-900 overflow-hidden flex-shrink-0">

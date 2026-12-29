@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
+import Link from 'next/link'
 import ProductsClient from './ProductsClient'
 import { fetchListing } from '@/lib/server-products'
 
@@ -37,7 +38,7 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
       ? resolvedSearchParams.genre
       : null
 
-  let baseTitle = 'All Games — Buy Digital Game Keys'
+  let baseTitle = 'Digital Game Keys & Gift Cards'
   if (platform && genre) {
     baseTitle = `${platform} ${genre} Games`
   } else if (platform) {
@@ -46,12 +47,10 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
     baseTitle = `${genre} Games`
   }
 
-  const title = page > 1 ? `${baseTitle} (Page ${page}) | HUPIPLAY` : `${baseTitle} | HUPIPLAY`
+  const title = page > 1 ? `${baseTitle} (Page ${page})` : baseTitle
   const canonical = page > 1 ? `${SITE_URL}/products?page=${page}` : `${SITE_URL}/products`
 
-  const description = `Browse our extensive catalogue of digital game keys${
-    platform ? ` for ${platform}` : ''
-  }. Instant delivery, secure payments, and 24/7 support.`
+  const description = `Browse ${title}. Compare prices, platforms and activation regions before choosing a game, subscription or gift card.`
 
   return {
     title,
@@ -243,7 +242,7 @@ export default async function ProductsPage({ searchParams }: PageProps) {
       <div className="bg-gradient-to-r from-[#1a1d24] to-[#15171c] border-b border-gray-800">
         <div className="container mx-auto px-4 py-12">
           <h1 className="text-4xl md:text-5xl font-black text-white mb-3">
-            All Games
+            Games & Gift Cards
             {page > 1 && (
               <span className="text-[#ff6b35] text-2xl md:text-3xl font-bold ms-3">
                 (Page {page})
@@ -252,7 +251,7 @@ export default async function ProductsPage({ searchParams }: PageProps) {
           </h1>
           <div className="w-20 h-1 bg-gradient-to-r from-[#ff6b35] to-[#f7931e] mb-4" />
           <p className="text-gray-400 text-lg">
-            Discover thousands of digital game keys with instant delivery
+            Browse game keys or <Link className="text-orange-400 underline" href="/uk-gift-cards">compare UK gift cards by brand and value</Link>.
           </p>
         </div>
       </div>

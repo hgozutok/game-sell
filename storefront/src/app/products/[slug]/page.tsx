@@ -2,16 +2,20 @@ import type { Metadata } from 'next'
 import { notFound, permanentRedirect } from 'next/navigation'
 import ProductDetailClient from './ProductDetail'
 import { stripHtmlToText } from '@/utils/description'
+import { productCopy } from '@/lib/product-seo'
+import Link from 'next/link'
+import { relatedCards } from '@/lib/uk-gifts'
 
 const API_URL =
   process.env.MEDUSA_BACKEND_URL_SERVER || process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL || 'http://localhost:9000'
 const PUBLISHABLE_KEY = process.env.NEXT_PUBLIC_PUBLISHABLE_KEY || ''
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://hupiplay.uk'
 
 // 78k urun icin SSG yerine ISR: saatte bir yenilenen sunucu tarafinda render
 export const revalidate = 3600
 
 interface ProductMeta {
+  display_price?: { amount: number; currency_code: string }
   id: string
   title: string
   handle: string
@@ -88,6 +92,14 @@ function toDescription(text: string, max = 160): string {
   return stripHtmlToText(text, max)
 }
 
+function initialUsdAmount(product: ProductMeta) {
+  const display = product.display_price
+  const amount = display?.currency_code === 'usd' && display.amount
+    ? display.amount
+    : product.variants?.[0]?.prices?.find(p => p.currency_code === 'usd')?.amount
+  return amount && Number.isFinite(amount) && amount > 0 ? amount : 0
+}
+
 export async function generateMetadata({
   params,
 }: {
@@ -102,20 +114,13 @@ export async function generateMetadata({
 
   if (!product) {
     return {
-      title: 'Ürün Detayı | HUPIPLAY',
+      title: 'Product not found',
       robots: { index: false, follow: false },
     }
   }
 
-  const meta = product.metadata || {}
-  const bits = [meta.platform, meta.region].filter(Boolean) as string[]
-  const base = toDescription(product.description || '')
-  // Import'ta aciklama bos olan urunler icin kurulmus aciklama uret
-  const fallback = `Buy ${product.title} digital game key${
-    bits.length ? ` (${bits.join(', ')})` : ''
-  } with instant email delivery. Best prices at HUPIPLAY.`
-  const description = base || fallback
-  const title = product.title
+  const { title, description } = productCopy(product.title, toDescription(product.description || ''))
+  const amount = initialUsdAmount(product)
 
   return {
     title,
@@ -135,12 +140,10 @@ export async function generateMetadata({
       description,
       images: product.thumbnail ? [product.thumbnail] : undefined,
     },
-    other: {
-      'product:price:amount': String(
-        (product.variants?.[0]?.prices?.find((p) => p.currency_code === 'usd')?.amount || 0) / 100
-      ),
+    other: amount ? {
+      'product:price:amount': (amount / 100).toFixed(2),
       'product:price:currency': 'USD',
-    },
+    } : undefined,
   }
 }
 
@@ -166,30 +169,29 @@ export default async function ProductPage({
   }
 
   // JSON-LD: Product schema (Google zengin sonuclar)
-  const price = product.variants?.[0]?.prices?.find((p) => p.currency_code === 'usd')
-  const meta2 = product.metadata || {}
-  const bits2 = [meta2.platform, meta2.region].filter(Boolean) as string[]
-  const jsonLdDescription =
-    toDescription(product.description || '') ||
-    `Buy ${product.title} digital game key${bits2.length ? ` (${bits2.join(', ')})` : ''} with instant email delivery.`
+  const amount = initialUsdAmount(product)
+  const copy = productCopy(product.title, toDescription(product.description || ''))
+  const family = relatedCards(product.handle)
 
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Product',
-    name: product.title,
-    description: jsonLdDescription,
-    image: [product.thumbnail, ...(product.images || []).map((i) => i.url)].filter(Boolean),
-    sku: product.handle || product.id,
+    name: copy.title,
+    description: copy.description,
+    image: Array.from(new Set([
+      product.metadata?.provider === 'kinguin' ? product.metadata.provider_image : undefined,
+      product.thumbnail, ...(product.images || []).map(i => i.url),
+    ].filter(Boolean))),
+    sku: product.handle && product.handle.length <= 50 ? product.handle : product.id,
+    brand: family ? { '@type': 'Brand', name: family.name } : undefined,
     category: product.metadata?.platform || undefined,
-    brand: { '@type': 'Brand', name: 'HUPIPLAY' },
-    offers: {
+    offers: amount ? {
       '@type': 'Offer',
       url: `${SITE_URL}/products/${product.handle || product.id}`,
       priceCurrency: 'USD',
-      price: price ? (price.amount / 100).toFixed(2) : undefined,
-      availability: 'https://schema.org/InStock',
+      price: (amount / 100).toFixed(2),
       seller: { '@type': 'Organization', name: 'HUPIPLAY' },
-    },
+    } : undefined,
   }
 
   // JSON-LD: BreadcrumbList schema
@@ -239,13 +241,20 @@ export default async function ProductPage({
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd).replace(/</g, '\\u003c') }}
       />
-      <ProductDetailClient initialProduct={product as any} />
+      <ProductDetailClient key={product.id} initialProduct={product as any} initialAmount={amount}
+        buyingNote={copy.note} displayTitle={copy.title} />
+      {family && <nav lang="en-GB" dir="ltr" aria-label="Other card values" className="container mx-auto px-4 pb-10 text-gray-200">
+        <Link className="text-lg font-bold text-orange-400 underline" href={`/uk-gift-cards/${family.slug}`}>Compare {family.name} UK gift cards</Link>
+        <ul className="mt-4 flex flex-wrap gap-3">{family.cards.map(card => (
+          <li key={card.handle}><Link prefetch={false} className="inline-block rounded-lg border border-gray-700 p-3 hover:border-orange-400" href={`/products/${card.handle}`}>£{card.value} {family.name} Gift Card</Link></li>
+        ))}</ul>
+      </nav>}
     </>
   )
 }

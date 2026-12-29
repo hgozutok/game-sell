@@ -29,7 +29,8 @@ export async function generateMetadata({
   const excerpt = translatedExcerpt === excerptKey ? post.excerpt : translatedExcerpt
 
   return {
-    title: `${title} | HUPIPLAY Blog`,
+    title,
+    alternates: { canonical: `/blog/${post.slug}` },
     description: excerpt,
     openGraph: {
       title,

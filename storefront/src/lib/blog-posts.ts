@@ -13,6 +13,42 @@ export type BlogPost = {
 
 export const BLOG_POSTS: BlogPost[] = [
   {
+    slug: 'choosing-a-uk-gift-card',
+    title: 'Buying a UK gift card: five checks before you pay',
+    excerpt: 'A £25 voucher can be the wrong gift if the shop, currency or delivery format does not match. Here is how to check each one.',
+    date: '2026-12-29', displayDate: '29 December 2026', category: 'Gift cards',
+    readingTime: '2 min read', author: 'HUPIPLAY Editorial', gradient: 'from-orange-600 to-rose-500',
+    content: `
+      <h2>1. Start with a place, not a price</h2>
+      <p>Imagine you want to pay for lunch at a particular pub. Before buying a voucher, look up the branch and ask whether it accepts that exact card. For <a href="/uk-gift-cards/the-dining-out">The Dining Out gift cards</a>, check the restaurant as well as the name on the voucher. If you are only covering part of the meal, ask whether the rest can be paid by card.</p>
+      <h2>2. Match the format</h2>
+      <p>Someone looking for a physical National Book Token to slip into a birthday card may be disappointed by an emailed code. Check the delivery section first. If the recipient prefers shopping online, check the bookshop’s payment options too. <a href="/uk-gift-cards/national-book-tokens">Compare book token values</a> once you know the format fits.</p>
+      <h2>3. Compare like with like</h2>
+      <p>The £25 printed on a voucher is its face value. A shop quoting its selling price in dollars is showing a different number. Before paying, compare the final charge in your own currency with the amount the recipient will be able to spend.</p>
+      <h2>4. Check the sales channel</h2>
+      <p>A fragrance counter in a department store and a standalone boutique may use different tills. For a <a href="/uk-gift-cards/jo-malone-london">Jo Malone London gift card</a>, check with the counter the recipient actually visits. For a <a href="/uk-gift-cards/hoseasons-by-inspire">Hoseasons by Inspire voucher</a>, check the booking route before reserving a break.</p>
+      <h2>5. Check the dates and keep the receipt</h2>
+      <p>Look for separate dates for activating a code and spending the credit. Save the order confirmation and redemption instructions, but do not share the code in a public message. If any restriction is unclear, ask before opening or redeeming the code.</p>
+      <p><a href="/uk-gift-cards">Browse UK gift cards by brand and value</a></p>`,
+  },
+  {
+    slug: 'steam-wallet-code-or-game-key',
+    title: 'Steam Wallet code or game key: which should you buy?',
+    excerpt: 'Buying for a PC player? Compare wallet credit, a key for a specific game and a Steam gift before choosing a UK product.',
+    date: '2026-12-29', displayDate: '29 December 2026', category: 'Steam',
+    readingTime: '2 min read', author: 'HUPIPLAY Editorial', gradient: 'from-blue-800 to-cyan-600',
+    content: `
+      <h2>When the player has a wishlist</h2>
+      <p>If your friend is choosing between two games, wallet credit leaves the decision to them. Ask what currency they see in their Steam account. A UK address alone is not confirmation that the wallet uses pounds. If the wallet shows GBP, <a href="/uk-gift-cards/steam-wallet">compare UK Steam Wallet gift cards</a> and check the region on the product page.</p>
+      <h2>When you know the exact game</h2>
+      <p>A game key is for a particular product rather than a balance. Match the edition, platform and activation region. Look closely at words such as “DLC”, “upgrade” and “season pass”: the player may need to own a separate base game. If they already own the standard edition, ask which extras they still want.</p>
+      <h2>What if the listing says Altergift?</h2>
+      <p>A Steam gift is a different delivery method from a key you type in. For example, <a href="/products/dungeonbox-pc-steam-altergift">DungeonBox PC Steam Altergift</a> is listed as a gift. Read its activation instructions before buying, especially if you intend to send it to someone else.</p>
+      <h2>A quick budget example</h2>
+      <p>If a game costs £28 and the player has £8 in their wallet, the shortfall is £20. Check the current game price before choosing the top-up. Compare the selling price of the voucher separately: it can differ from the credit added to the wallet.</p>
+      <p>For the official friend-to-friend gifting option, see <a href="https://store.steampowered.com/digitalgiftcards/">Steam’s digital gift card page</a>. Its delivery process is separate from a third-party wallet code.</p>`,
+  },
+  {
     slug: 'gta-6-release-date-platforms-preload',
     title: 'GTA 6 is almost here: release date, platforms, editions and pre-load',
     excerpt:

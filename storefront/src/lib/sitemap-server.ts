@@ -1,4 +1,5 @@
 import { BLOG_POSTS } from '@/lib/blog-posts'
+import { families } from '@/lib/uk-gifts'
 
 /**
  * Sitemap uretimi (sunucu tarafi) — /sitemap.xml (indeks) ve /sitemap-{id}.xml
@@ -39,6 +40,8 @@ const CACHE_TTL_MS = 60 * 60 * 1000
 const STATIC_PATHS = [
   '',
   '/products',
+  '/uk-gift-cards',
+  ...families.map(f => `/uk-gift-cards/${f.slug}`),
   '/categories',
   '/deals',
   '/how-it-works',

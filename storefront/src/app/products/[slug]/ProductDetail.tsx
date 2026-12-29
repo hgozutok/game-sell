@@ -15,7 +15,6 @@ import { usePriceCap } from '@/hooks/usePriceCap'
 import {
   formatProductDescriptionHtml,
   resolveLocalizedDescription,
-  stripHtmlToText,
 } from '@/utils/description'
 
 interface Product {
@@ -67,7 +66,13 @@ interface Product {
 
 export default function ProductDetailClient({
   initialProduct = null,
+  initialAmount,
+  buyingNote,
+  displayTitle,
 }: {
+  buyingNote?: string
+  displayTitle: string
+  initialAmount: number
   initialProduct?: Product | null
 }) {
   const t = useT()
@@ -80,7 +85,7 @@ export default function ProductDetailClient({
   const [selectedVariant, setSelectedVariant] = useState(0)
   const [selectedImage, setSelectedImage] = useState(0)
   const [activeInfoTab, setActiveInfoTab] = useState<'description' | 'activation' | 'languages'>('description')
-  const [amount, setAmount] = useState(0)
+  const [amount, setAmount] = useState(initialAmount)
   const currencies = useCurrencyStore((state) => state.currencies)
   const addItem = useCartStore((state) => state.addItem)
   const selectedCurrency = useCurrencyStore((state) => state.selectedCurrency)
@@ -140,51 +145,6 @@ export default function ProductDetailClient({
       fetchProduct()
     }
   }, [slug, initialProduct])
-
-  // SEO: dinamik title, meta description ve JSON-LD (client-side)
-  useEffect(() => {
-    if (!product) return
-    const title = product.title || product.handle
-    const plainDesc = stripHtmlToText(resolveLocalizedDescription(product, locale))
-    document.title = `${title} | GameStore`
-    const metaDesc = document.querySelector('meta[name="description"]')
-    if (metaDesc) {
-      metaDesc.setAttribute('content', (plainDesc || title).slice(0, 160))
-    }
-
-    const jsonLd = {
-      '@context': 'https://schema.org',
-      '@type': 'Product',
-      name: title,
-      description: plainDesc.slice(0, 5000) || undefined,
-      image: images.map((img) => img.url).filter(Boolean),
-      sku: product.variants?.[0]?.id,
-      brand: product.metadata?.publisher ? { '@type': 'Brand', name: product.metadata.publisher } : undefined,
-      offers: {
-        '@type': 'Offer',
-        url: `${window.location.origin}/products/${product.handle}`,
-        priceCurrency: selectedCurrency.code,
-        price: (amount / 100).toFixed(2),
-        availability: 'https://schema.org/InStock',
-        itemCondition: 'https://schema.org/NewCondition',
-      },
-    }
-
-    const id = 'product-jsonld'
-    let script = document.getElementById(id) as HTMLScriptElement | null
-    if (!script) {
-      script = document.createElement('script')
-      script.id = id
-      script.type = 'application/ld+json'
-      document.head.appendChild(script)
-    }
-    script.textContent = JSON.stringify(jsonLd)
-
-    return () => {
-      document.getElementById(id)?.remove()
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [product, amount, selectedCurrency.code, locale])
 
   // Update price when currency or variant changes
   useEffect(() => {
@@ -299,7 +259,7 @@ export default function ProductDetailClient({
   }
 
   const variant = product.variants?.[selectedVariant] || product.variants?.[0] || { id: product.id, title: product.title }
-  const productTitle = product.title || product.handle || 'Game'
+  const productTitle = (locale === 'en' && displayTitle) || product.title || product.handle || 'Game'
   const metadataImage =
     product.metadata?.provider === 'kinguin'
       ? product.metadata?.provider_image
@@ -410,6 +370,7 @@ export default function ProductDetailClient({
                       {image.url ? (
                         <Image
                           src={image.url}
+                          fetchPriority="low"
                           alt={`${product.title || 'Product image'} ${index + 1}`}
                           fill
                           className="object-cover"
@@ -429,6 +390,9 @@ export default function ProductDetailClient({
           <div>
             <div className="mb-6">
               <h2 className="text-3xl md:text-4xl font-black text-white mb-4">{productTitle}</h2>
+              {locale === 'en' && buyingNote && (
+                <p className="mb-4 text-sm leading-relaxed text-gray-300">{buyingNote}</p>
+              )}
 
               {/* Badges */}
               <div className="flex flex-wrap gap-2 mb-6">
